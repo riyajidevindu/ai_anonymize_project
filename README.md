@@ -44,6 +44,7 @@ Ensure `cmake` is on your system PATH.
 ### 1. Clone the Repository
 
 git clone https://github.com/Sahaswari/PII_Data_Monitor_Desktop_Application.git
+
 cd PII_Data_Monitor_Desktop_Application
 
 2. Install JavaScript Dependencies
@@ -57,11 +58,13 @@ npm install @mui/material @mui/icons-material @emotion/react @emotion/styled
 4. Install Toolpad Core
 
 npm install @toolpad/core
+
 If you see warnings about deprecated @mui/toolpad-core, install and use only @toolpad/core.
 
 5. Run the Application in Development Mode
 
 npm run tauri dev
+
 This starts both the React frontend and native Tauri backend with live reload.
 
 # .gitignore Information
