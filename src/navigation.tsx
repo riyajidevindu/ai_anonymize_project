@@ -1,18 +1,7 @@
 // src/navigation.tsx
 
 // import React from 'react';
-import DashboardIcon from '@mui/icons-material/Dashboard';
-import ListAltIcon from '@mui/icons-material/ListAlt';
-import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
-import InsightsIcon from '@mui/icons-material/Insights';
-import CompareArrowsIcon from '@mui/icons-material/CompareArrows';
-import PercentIcon from '@mui/icons-material/Percent';
-import DescriptionIcon from '@mui/icons-material/Description';
-import WarningAmberIcon from '@mui/icons-material/WarningAmber';
-import BugReportIcon from '@mui/icons-material/BugReport';
-import AccountCircleIcon from '@mui/icons-material/AccountCircle';
-import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
-import SettingsIcon from '@mui/icons-material/Settings';
+import * as Icons from '@mui/icons-material';
 import { Navigation } from '@toolpad/core/AppProvider';
 
 
@@ -21,54 +10,54 @@ export const NAVIGATION: Navigation = [
   {
     segment: 'dashboard',
     title: 'Dashboard',
-    icon: <DashboardIcon />,
+    icon: <Icons.Dashboard />,
   },
   {
     segment: 'detection-logs',
     title: 'Detection Logs',
-    icon: <ListAltIcon />,
+    icon: <Icons.ListAlt />,
   },
   {
     segment: 'avoidance-strategies',
     title: 'Avoidance Strategies',
-    icon: <ShieldOutlinedIcon />,
+    icon: <Icons.ShieldOutlined />,
   },
   { kind: 'divider' },
   { kind: 'header', title: 'Analytics' },
   {
     segment: 'pii-analytics',
     title: 'PII Analytics',
-    icon: <InsightsIcon />,
+    icon: <Icons.Insights />,
   },
   {
     segment: 'application-comparison',
     title: 'Application Comparison',
-    icon: <CompareArrowsIcon />,
+    icon: <Icons.CompareArrows />,
   },
   {
     segment: 'percentages',
     title: 'Percentages & Metrics',
-    icon: <PercentIcon />,
+    icon: <Icons.Percent />,
   },
   {
     segment: 'reports',
     title: 'Reports',
-    icon: <DescriptionIcon  />,
+    icon: <Icons.Description />,
     children: [
        {
         segment: 'reports/pii-data',
         title: 'By PII Data',
-        icon: <WarningAmberIcon />,
+        icon: <Icons.WarningAmber />,
       },
       {
         segment: 'reports/app-wise',
         title: 'By Application',
-        icon: <BugReportIcon />,
+        icon: <Icons.BugReport />,
       },
       {
         segment: 'reports/logs',
         title: 'Logs Report',
-        icon: <ListAltIcon />,
+        icon: <Icons.ListAlt />,
       },
     ],
   },
@@ -76,17 +65,17 @@ export const NAVIGATION: Navigation = [
   {
     segment: 'settings',
     title: 'Settings',
-    icon: <SettingsIcon />,
+    icon: <Icons.Settings />,
     children: [
       {
-        segment: 'settings/profile',
-        title: 'Profile Settings',
-        icon: <PersonOutlineIcon  />, // Optional: could be a different icon
+        segment: 'settings/app',
+        title: 'App Settings',
+        icon: <Icons.Tune />, // Optional: could be a different icon
       },
       {
         segment: 'settings/account',
         title: 'Account Settings',
-        icon: <AccountCircleIcon />,
+        icon: <Icons.AccountCircle />,
       },
     ],
   },

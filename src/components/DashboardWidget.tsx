@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function Dashboard() {
+export default function DashboardWidget() {
   // Sample statistics—replace with API/user data
   return (
     <div className="dashboard">
@@ -13,4 +13,6 @@ export default function Dashboard() {
       {/* Analytics charts and violation breakdown go here */}
     </div>
   );
-}
+};
+
+
