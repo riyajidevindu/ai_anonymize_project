@@ -1,7 +1,5 @@
 // Example fix: ensure the file exports a React component
-import React from 'react';
-import { Routes, Route} from 'react-router-dom';
-
+import React, { useEffect, useState } from 'react';
 import DashboardWidget from './DashboardWidget';
 import DetectionLogsWidget from './DetectionLogsWidget';
 import AvoidanceStrategiesWidget from './AvoidanceStrategiesWidget';
@@ -14,21 +12,65 @@ import AppSettingsWidget from './AppSettingsWidget';
 
 
 const AppPageContent: React.FC = () => {
+  const [pathname, setPathname] = useState(window.location.pathname);
+
+  // Listen for pathname changes without page refresh
+   useEffect(() => {
+    const handleLocationChange = () => {
+      setPathname(window.location.pathname);
+    };
+
+    // Listen for browser navigation (back/forward)
+    window.addEventListener('popstate', handleLocationChange);
+
+    // Listen for programmatic navigation
+    const originalPushState = window.history.pushState;
+    const originalReplaceState = window.history.replaceState;
+    
+    window.history.pushState = function(...args) {
+      originalPushState.apply(window.history, args);
+      handleLocationChange();
+    };
+    
+    window.history.replaceState = function(...args) {
+      originalReplaceState.apply(window.history, args);
+      handleLocationChange();
+    };
+
+    return () => {
+      window.removeEventListener('popstate', handleLocationChange);
+      window.history.pushState = originalPushState;
+      window.history.replaceState = originalReplaceState;
+      };
+  }, []);
+
+  console.log('Current pathname:', pathname);
+
+  // Route mapping object - maps pathname to component
+  const routeComponents = {
+    '/': DashboardWidget,
+    '/dashboard': DashboardWidget,
+    '/detection-logs': DetectionLogsWidget,
+    '/avoidance-strategies': AvoidanceStrategiesWidget,
+    '/pii-analytics': PIIAnalyticsWidget,
+    '/reports': ReportsWidget,
+    '/reports/pii-data': ReportsWidget,
+    '/reports/app-wise': ReportsWidget,
+    '/reports/logs': ReportsWidget,
+    '/application-comparison': AppComparisionWidget,
+    '/settings/app': AppSettingsWidget,
+    '/percentages': PercentagesMetricsWidget,
+    '/settings/account': AccountSettingsWidget
+  };
+  // Get the component for current pathname, fallback to DashboardWidget
+  const Component = routeComponents[pathname as keyof typeof routeComponents] || DashboardWidget;
+
   return (
     <div>
-      <Routes>
-        <Route path="/dashboard" element={<DashboardWidget />} />
-        <Route path="/detection-logs" element={<DetectionLogsWidget />} />
-        <Route path="/avoidance-strategies" element={<AvoidanceStrategiesWidget />} />
-        <Route path="/pii-analytics" element={<PIIAnalyticsWidget />} />
-        <Route path="/application-comparison" element={<AppComparisionWidget />} />
-        <Route path="/percentages-metrics" element={<PercentagesMetricsWidget />} />
-        <Route path="/reports" element={<ReportsWidget />} />
-        <Route path="/settings/account" element={<AccountSettingsWidget />} />
-        <Route path="/settings/app" element={<AppSettingsWidget />} />
-      </Routes>
+      <Component />
     </div>
   );
 };
 
 export default AppPageContent;
+ 
