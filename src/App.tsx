@@ -12,7 +12,12 @@ export default function PiiMonitorDashboard() {
 
   return (
     <ThemeProvider theme={appTheme}>
-        <AppProvider navigation={NAVIGATION}>
+        <AppProvider navigation={NAVIGATION}
+         branding={{
+          title: 'SafeTrigger',
+          logo: <img src="public/images/logo.png" alt="SafeTrigger" style={{ height: 32 }} />, // Optional logo
+        }}
+        >
           <DashboardLayout>
             <AppPageContent />
           </DashboardLayout>
