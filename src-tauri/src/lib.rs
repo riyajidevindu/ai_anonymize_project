@@ -1,8 +1,25 @@
 use sqlx::sqlite::{SqlitePool, SqlitePoolOptions};
-use tauri::{Manager, State};
+use tauri::{
+    image::Image,
+    menu::{Menu, MenuItem},
+    tray::TrayIconBuilder,
+    Manager, State,
+};
 use std::fs;
 use serde::{Serialize, Deserialize};
 use bcrypt::{hash, verify, DEFAULT_COST};
+use image::GenericImageView;
+
+// Add this at the top after imports
+const TRAY_ICON_BYTES: &[u8] = include_bytes!("../icons/logo.png");
+
+// Helper function to create Image from PNG bytes
+fn create_tray_icon() -> Result<Image<'static>, Box<dyn std::error::Error>> {
+    let img = image::load_from_memory(TRAY_ICON_BYTES)?;
+    let rgba = img.to_rgba8();
+    let (width, height) = img.dimensions();
+    Ok(Image::new_owned(rgba.into_raw(), width, height))
+}
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 #[tauri::command]
@@ -99,13 +116,53 @@ pub fn run() {
         .setup(|app| {
             let handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
-                let pool = setup_database(handle.clone()).await.expect("Failed to setup database");
+                let pool = setup_database(handle.clone())
+                    .await
+                    .expect("Failed to setup database");
                 handle.manage(AppState { db: pool });
             });
+
+            let show = MenuItem::new(app.handle(), "Show", true, None::<&str>)?;
+            let quit = MenuItem::new(app.handle(), "Quit", true, None::<&str>)?;
+            let tray_menu = Menu::new(app.handle())?;
+            tray_menu.append(&show)?;
+            tray_menu.append(&quit)?;
+
+              // Create the tray icon using the helper function
+            let tray_icon = create_tray_icon().map_err(|e| format!("Failed to create tray icon: {}", e))?;
+
+            let _tray = TrayIconBuilder::new()
+                .icon(tray_icon)
+                .menu(&tray_menu)
+                .on_menu_event(move |app, event| match event.id().as_ref() {
+                    "Quit" => {
+                        app.exit(0);
+                    }
+                    "Show" => {
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.show();
+                            let _ = window.set_focus();
+                        }
+                    }
+                    _ => {}
+                })
+                .build(app.handle())?;
             Ok(())
         })
+        .on_window_event(|window, event| match event {
+            tauri::WindowEvent::CloseRequested { api, .. } => {
+                window.hide().unwrap();
+                api.prevent_close();
+            }
+            _ => {}
+        })
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![greet, test_db_connection, register, login])
+        .invoke_handler(tauri::generate_handler![
+            greet,
+            test_db_connection,
+            register,
+            login
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
