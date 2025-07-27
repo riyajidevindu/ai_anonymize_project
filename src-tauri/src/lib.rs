@@ -3,15 +3,34 @@ use tauri::{
     image::Image,
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
-    Manager, State,
+    Manager, State, Emitter
 };
 use std::fs;
 use serde::{Serialize, Deserialize};
 use bcrypt::{hash, verify, DEFAULT_COST};
 use image::GenericImageView;
 
+use std::time::Duration;
+use tokio::time::interval;
+use chrono;
+
 // Add this at the top after imports
 const TRAY_ICON_BYTES: &[u8] = include_bytes!("../icons/logo.png");
+
+// Add this struct for browser monitoring
+#[derive(Clone)]
+struct BrowserMonitor {
+    is_running: bool,
+}
+
+#[derive(Serialize, Deserialize, Debug)]
+struct PIIDetection {
+    pii_type: String,
+    content: String,
+    url: String,
+    timestamp: String,
+    severity: String,
+}
 
 // Helper function to create Image from PNG bytes
 fn create_tray_icon() -> Result<Image<'static>, Box<dyn std::error::Error>> {
@@ -25,6 +44,136 @@ fn create_tray_icon() -> Result<Image<'static>, Box<dyn std::error::Error>> {
 #[tauri::command]
 fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
+}
+
+#[tauri::command]
+async fn handle_pii_detection(detection: PIIDetection, state: State<'_, AppState>) -> Result<String, String> {
+    println!("PII detected from browser: {:?}", detection);
+    
+    // Store in database
+    let result = sqlx::query(
+        "INSERT INTO pii_detections (pii_type, content, url, timestamp, severity) VALUES (?, ?, ?, ?, ?)"
+    )
+    .bind(&detection.pii_type)
+    .bind(&detection.content)
+    .bind(&detection.url)
+    .bind(&detection.timestamp)
+    .bind(&detection.severity)
+    .execute(&state.db)
+    .await;
+
+    match result {
+        Ok(_) => {
+            // Show notification in system tray
+            show_pii_notification(&detection);
+            Ok("PII detection logged successfully".to_string())
+        },
+        Err(e) => Err(format!("Failed to log PII detection: {}", e)),
+    }
+}
+
+#[tauri::command]
+async fn start_browser_monitoring(app_handle: tauri::AppHandle) -> Result<String, String> {
+    println!("Starting browser content monitoring...");
+    
+    let handle = app_handle.clone();
+    
+    // Spawn background task for monitoring
+    tauri::async_runtime::spawn(async move {
+        monitor_browser_content(handle).await;
+    });
+    
+    Ok("Browser monitoring started".to_string())
+}
+
+async fn monitor_browser_content(app_handle: tauri::AppHandle) {
+    let mut interval = interval(Duration::from_secs(2)); // Check every 2 seconds
+    
+    loop {
+        interval.tick().await;
+        
+        // Check active browser windows and their content
+        if let Ok(content) = get_active_browser_content().await {
+            if let Some(pii_data) = detect_pii_in_content(&content) {
+                // Send PII detection to frontend - Fix: use emit instead of emit_all
+                let _ = app_handle.emit("pii-detected", &pii_data);
+                
+                // Show system notification - Fix: use the correct function name
+                show_pii_notification(&pii_data);
+                
+                // Log to database - Fix: add the missing function
+                if let Some(app_state) = app_handle.try_state::<AppState>() {
+                    let _ = log_pii_detection(pii_data, &app_state).await;
+                }
+            }
+        }
+    }
+}
+
+// Function to get active browser content (Windows-specific)
+async fn get_active_browser_content() -> Result<String, String> {
+    // For testing purposes, simulate different types of content
+    use std::time::{SystemTime, UNIX_EPOCH};
+    let timestamp = SystemTime::now().duration_since(UNIX_EPOCH)
+        .map_err(|e| format!("Time error: {}", e))?
+        .as_secs();
+    
+    // Rotate between different test scenarios
+    let test_scenarios = [
+        "Hello, my email is test@example.com",
+        "My phone number is 555-123-4567", 
+        "SSN: 123-45-6789",
+        "Credit card: 4532 1234 5678 9012",
+        "No PII data here",
+    ];
+    
+    let scenario_index = (timestamp / 10) % test_scenarios.len() as u64;
+    Ok(test_scenarios[scenario_index as usize].to_string())
+}
+
+// Add the missing log_pii_detection function
+async fn log_pii_detection(detection: PIIDetection, state: &State<'_, AppState>) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO pii_detections (pii_type, content, url, timestamp, severity) VALUES (?, ?, ?, ?, ?)"
+    )
+    .bind(&detection.pii_type)
+    .bind(&detection.content)
+    .bind(&detection.url)
+    .bind(&detection.timestamp)
+    .bind(&detection.severity)
+    .execute(&state.db)
+    .await?;
+    
+    Ok(())
+}
+
+fn detect_pii_in_content(content: &str) -> Option<PIIDetection> {
+    let patterns = [
+        (r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b", "email"),
+        (r"\b\d{3}-?\d{2}-?\d{4}\b", "ssn"),
+        (r"\b\d{4}[- ]?\d{4}[- ]?\d{4}[- ]?\d{4}\b", "credit_card"),
+        (r"(\+\d{1,3}[- ]?)?\d{10}", "phone"),
+    ];
+    
+    for (pattern, pii_type) in patterns {
+        if let Ok(regex) = regex::Regex::new(pattern) { // Use full path instead of import
+            if let Some(captures) = regex.find(content) {
+                return Some(PIIDetection {
+                    pii_type: pii_type.to_string(),
+                    content: captures.as_str().to_string(),
+                    url: "Unknown".to_string(),
+                    timestamp: chrono::Utc::now().to_rfc3339(),
+                    severity: "medium".to_string(),
+                });
+            }
+        }
+    }
+    None
+}
+
+fn show_pii_notification(detection: &PIIDetection) {
+    // You can use system notifications here
+    println!("🚨 PII DETECTED: {} on {}", detection.pii_type, detection.url);
 }
 
 #[derive(sqlx::FromRow, Serialize, Deserialize)]
@@ -125,9 +274,11 @@ pub fn run() {
                 // Create menu items with unique IDs
             let show = MenuItem::with_id(app.handle(), "show", "Show", true, None::<&str>)?;
             let quit = MenuItem::with_id(app.handle(), "quit", "Quit", true, None::<&str>)?;
+            let start_monitor = MenuItem::with_id(app.handle(), "start_monitor", "Start Monitoring", true, None::<&str>)?;
             let tray_menu = Menu::new(app.handle())?;
             tray_menu.append(&show)?;
             tray_menu.append(&quit)?;
+            tray_menu.append(&start_monitor)?;
 
               // Create the tray icon using the helper function
             let tray_icon = create_tray_icon().map_err(|e| format!("Failed to create tray icon: {}", e))?;
@@ -150,11 +301,18 @@ pub fn run() {
                                 let _ = window.unminimize();
                             }
                         }
-                        _ => {
-                            println!("Unknown menu event: {:?}", event.id()); 
-                        }
-                    }
-                })
+                         "start_monitor" => {
+                    println!("Starting PII monitoring...");
+                    let app_clone = app.clone();
+                    tauri::async_runtime::spawn(async move {
+                        let _ = start_browser_monitoring(app_clone).await;
+                    });
+                }
+                _ => {
+                    println!("Unknown menu event: {:?}", event.id()); 
+                }
+            }
+        })
                 .build(app.handle())?;
             Ok(())
         })
@@ -170,7 +328,9 @@ pub fn run() {
             greet,
             test_db_connection,
             register,
-            login
+            login,
+            handle_pii_detection,
+            start_browser_monitoring 
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
