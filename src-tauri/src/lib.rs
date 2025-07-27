@@ -1,11 +1,21 @@
 use sqlx::sqlite::{SqlitePool, SqlitePoolOptions};
 use tauri::{Manager, State};
 use std::fs;
+use serde::{Serialize, Deserialize};
+use bcrypt::{hash, verify, DEFAULT_COST};
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 #[tauri::command]
 fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
+}
+
+#[derive(sqlx::FromRow, Serialize, Deserialize)]
+pub struct User {
+    pub id: i32,
+    pub username: String,
+    pub email: String,
+    pub password_hash: String,
 }
 
 pub struct AppState {
@@ -21,6 +31,40 @@ async fn test_db_connection(state: State<'_, AppState>) -> Result<String, String
     match result {
         Ok(_) => Ok("Database connection successful!".to_string()),
         Err(e) => Err(format!("Database connection failed: {}", e)),
+    }
+}
+
+#[tauri::command]
+async fn register(username: &str, email: &str, password: &str, state: State<'_, AppState>) -> Result<String, String> {
+    let hashed_password = hash(password, DEFAULT_COST).map_err(|e| format!("Failed to hash password: {}", e))?;
+
+    let result = sqlx::query("INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)")
+        .bind(username)
+        .bind(email)
+        .bind(&hashed_password)
+        .execute(&state.db)
+        .await;
+
+    match result {
+        Ok(_) => Ok("User registered successfully".to_string()),
+        Err(e) => Err(format!("Failed to register user: {}", e)),
+    }
+}
+
+#[tauri::command]
+async fn login(username: &str, password: &str, state: State<'_, AppState>) -> Result<String, String> {
+    let user = match sqlx::query_as::<_, User>("SELECT id, username, email, password_hash FROM users WHERE username = ?")
+        .bind(username)
+        .fetch_one(&state.db)
+        .await
+    {
+        Ok(user) => user,
+        Err(_) => return Err("Invalid username or password".to_string()),
+    };
+
+    match verify(password, &user.password_hash) {
+        Ok(true) => Ok("Login successful".to_string()),
+        _ => Err("Invalid username or password".to_string()),
     }
 }
 
@@ -61,7 +105,7 @@ pub fn run() {
             Ok(())
         })
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![greet, test_db_connection])
+        .invoke_handler(tauri::generate_handler![greet, test_db_connection, register, login])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
