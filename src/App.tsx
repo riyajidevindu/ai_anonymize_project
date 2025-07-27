@@ -10,7 +10,7 @@ import LoginForm from './components/Auth/LoginWidget';
 import RegisterForm from './components/Auth/RegisterWidget';
 
 export default function SafeTriggerApp() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(true);
   const [showRegister, setShowRegister] = useState(true);
 
   const handleRegister = (userInfo: { username: string; email: string; password: string; }) => {

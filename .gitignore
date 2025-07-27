@@ -13,6 +13,7 @@ src-tauri/Cargo.lock
 # General/OS junk files
 .DS_Store
 Thumbs.db
+.env
 
 # Log and temp files
 *.tmp
@@ -41,3 +42,7 @@ dist-ssr
 # VS Code settings and IDE folders
 .vscode/
 .idea/
+
+# Local database files
+*.db
+*.db-journal

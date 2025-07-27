@@ -41,15 +41,8 @@ async fn setup_database(app_handle: tauri::AppHandle) -> Result<SqlitePool, Box<
         .connect(&format!("sqlite:{}?mode=rwc", db_path.to_str().unwrap()))
         .await?;
 
-    // Here you can run migrations or initial setup queries
-    sqlx::query(
-        "CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY,
-            name TEXT NOT NULL
-        );"
-    )
-    .execute(&pool)
-    .await?;
+    // Run migrations
+    sqlx::migrate!("../migrations").run(&pool).await?;
 
     println!("Database setup successful. Database file located at: {}", db_path.to_str().unwrap());
 
