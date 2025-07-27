@@ -122,8 +122,9 @@ pub fn run() {
                 handle.manage(AppState { db: pool });
             });
 
-            let show = MenuItem::new(app.handle(), "Show", true, None::<&str>)?;
-            let quit = MenuItem::new(app.handle(), "Quit", true, None::<&str>)?;
+                // Create menu items with unique IDs
+            let show = MenuItem::with_id(app.handle(), "show", "Show", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app.handle(), "quit", "Quit", true, None::<&str>)?;
             let tray_menu = Menu::new(app.handle())?;
             tray_menu.append(&show)?;
             tray_menu.append(&quit)?;
@@ -131,20 +132,28 @@ pub fn run() {
               // Create the tray icon using the helper function
             let tray_icon = create_tray_icon().map_err(|e| format!("Failed to create tray icon: {}", e))?;
 
-            let _tray = TrayIconBuilder::new()
+           let _tray = TrayIconBuilder::new()
                 .icon(tray_icon)
                 .menu(&tray_menu)
-                .on_menu_event(move |app, event| match event.id().as_ref() {
-                    "Quit" => {
-                        app.exit(0);
-                    }
-                    "Show" => {
-                        if let Some(window) = app.get_webview_window("main") {
-                            let _ = window.show();
-                            let _ = window.set_focus();
+                .on_menu_event(move |app, event| {
+                      println!("Menu event received: {:?}", event.id());
+                    match event.id().as_ref() {
+                        "quit" => {  // Changed from "Quit" to "quit" to match menu item ID
+                            println!("Quitting application...");
+                            app.exit(0);
+                        }
+                        "show" => {  // Changed from "Show" to "show" to match menu item ID
+                            println!("Showing window...");
+                            if let Some(window) = app.get_webview_window("main") {
+                                let _ = window.show();
+                                let _ = window.set_focus();
+                                let _ = window.unminimize();
+                            }
+                        }
+                        _ => {
+                            println!("Unknown menu event: {:?}", event.id()); 
                         }
                     }
-                    _ => {}
                 })
                 .build(app.handle())?;
             Ok(())
