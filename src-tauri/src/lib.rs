@@ -17,6 +17,8 @@ use std::sync::Arc;
 use tokio::sync::Mutex;
 use std:: collections::HashMap;
 
+mod pii_service;
+
 // Add this at the top after imports
 const TRAY_ICON_BYTES: &[u8] = include_bytes!("../icons/logo.png");
 
@@ -82,6 +84,11 @@ async fn logout(token: String, state: State<'_, AppState>) -> Result<String, Str
     } else {
         Err("Invalid session token".to_string())
     }
+}
+
+#[tauri::command]
+fn analyze_text_for_pii(text: String) -> Vec<String> {
+    pii_service::analyze_text(&text)
 }
 
 // Add this struct for browser monitoring
@@ -323,6 +330,9 @@ async fn setup_database(app_handle: tauri::AppHandle) -> Result<SqlitePool, Box<
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
+            // Initialize the PII detection model
+            pii_service::initialize_model();
+
             // Block on the database setup so that the state is initialized before the app runs
             let handle = app.handle().clone();
             let pool = tauri::async_runtime::block_on(setup_database(handle))
@@ -395,7 +405,8 @@ pub fn run() {
             validate_session,
             logout,
             handle_pii_detection,
-            start_browser_monitoring
+            start_browser_monitoring,
+            analyze_text_for_pii
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
