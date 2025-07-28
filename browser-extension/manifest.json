@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "PII Data Monitor",
+  "version": "1.0.0",
+  "description": "Monitor and prevent PII data exposure",
+  "permissions": [
+    "activeTab",
+    "storage"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_end"
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "32": "icons/32x32.png",
+      "128": "icons/128x128.png"
+    }
+  }
+}
