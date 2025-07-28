@@ -1,5 +1,6 @@
-// Example fix: ensure the file exports a React component
 import React, { useEffect, useState } from 'react';
+import { Box, Button, Typography } from '@mui/material';
+
 import DashboardWidget from './DashboardWidget';
 import DetectionLogsWidget from './DetectionLogsWidget';
 import AvoidanceStrategiesWidget from './AvoidanceStrategiesWidget';
@@ -10,12 +11,25 @@ import ReportsWidget from './ReportWidget';
 import AccountSettingsWidget from './AccountSettingsWidget';
 import AppSettingsWidget from './AppSettingsWidget';
 
+// User interface for session management
+interface User {
+  id: number;
+  username: string;
+  email: string;
+  password?: string;
+}
 
-const AppPageContent: React.FC = () => {
+// Props interface for the component
+interface AppPageContentProps {
+  user: User | null;
+  onLogout: () => void;
+}
+
+const AppPageContent: React.FC<AppPageContentProps> = ({ user, onLogout }) => {
   const [pathname, setPathname] = useState(window.location.pathname);
 
   // Listen for pathname changes without page refresh
-   useEffect(() => {
+  useEffect(() => {
     const handleLocationChange = () => {
       setPathname(window.location.pathname);
     };
@@ -41,10 +55,11 @@ const AppPageContent: React.FC = () => {
       window.removeEventListener('popstate', handleLocationChange);
       window.history.pushState = originalPushState;
       window.history.replaceState = originalReplaceState;
-      };
+    };
   }, []);
 
   console.log('Current pathname:', pathname);
+  console.log('Current user:', user);
 
   // Route mapping object - maps pathname to component
   const routeComponents = {
@@ -62,15 +77,46 @@ const AppPageContent: React.FC = () => {
     '/percentages': PercentagesMetricsWidget,
     '/settings/account': AccountSettingsWidget
   };
+
   // Get the component for current pathname, fallback to DashboardWidget
   const Component = routeComponents[pathname as keyof typeof routeComponents] || DashboardWidget;
 
   return (
     <div>
-      <Component />
+      {/* Add user info header if on account settings page */}
+      {pathname === '/settings/account' && user && (
+        <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider', mb: 2 }}>
+          <Typography variant="h6">Account Settings</Typography>
+          <Typography variant="body2" color="textSecondary">
+            Logged in as: {user.username} ({user.email})
+          </Typography>
+        </Box>
+      )}
+
+      {/* Render the component and pass user data and logout function where needed */}
+      {(() => {
+        const componentProps: any = {};
+        if (user) {
+          const userWithPassword = { ...user, password: user.password || '' };
+          if (Component === DashboardWidget || Component === AccountSettingsWidget) {
+            componentProps.user = userWithPassword;
+          }
+          if (Component === AccountSettingsWidget) {
+            componentProps.onLogout = onLogout;
+          }
+        } else {
+            if (Component === DashboardWidget || Component === AccountSettingsWidget) {
+                componentProps.user = null;
+            }
+            if (Component === AccountSettingsWidget) {
+                componentProps.onLogout = onLogout;
+            }
+        }
+        
+        return <Component {...componentProps} />;
+      })()}
     </div>
   );
 };
 
 export default AppPageContent;
- 

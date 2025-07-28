@@ -1,99 +1,162 @@
 import React, { useState } from "react";
-import { Box, Button, TextField, Typography, Paper, Link, Alert } from "@mui/material";
+import { Box, Button, TextField, Typography, Paper, Link, Alert, CircularProgress } from "@mui/material";
 import { invoke } from "@tauri-apps/api/core";
 
 interface RegisterFormProps {
-  onSwitchToLogin: () => void;
   onRegisterSuccess: () => void;
+  onSwitchToLogin: () => void;
 }
 
-const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin, onRegisterSuccess }) => {
-  const [username, setUsername] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+export default function RegisterForm({ onRegisterSuccess, onSwitchToLogin }: RegisterFormProps) {
+  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setSuccess(null);
+    setError('');
+    setSuccess('');
 
-    if (password !== confirm) {
+    if (password !== confirmPassword) {
       setError("Passwords do not match");
       return;
     }
 
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters long');
+      return;
+    }
+
+    setLoading(true);
+
     try {
-      const result = await invoke("register", { username, email, password });
-      setSuccess(result as string);
+      await invoke('register', { username, email, password });
+      setSuccess('Registration successful! You can now login.');
       setTimeout(() => {
         onRegisterSuccess();
-      }, 1000);
-    } catch (err) {
-      setError(err as string);
+      }, 2000);
+    } catch (error) {
+      setError(typeof error === 'string' ? error : 'Registration failed');
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <Paper elevation={3} sx={{ padding: 4, maxWidth: 350, mx: "auto", mt: 8 }}>
-      <Typography variant="h5" gutterBottom>
-        Register
-      </Typography>
-      {error && <Alert severity="error">{error}</Alert>}
-      {success && <Alert severity="success">{success}</Alert>}
-      <form onSubmit={handleSubmit}>
-        <TextField
-          label="Username"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          fullWidth
-          margin="normal"
-          required
-        />
-        <TextField
-          label="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          type="email"
-          fullWidth
-          margin="normal"
-          required
-        />
-        <TextField
-          label="Password"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          fullWidth
-          margin="normal"
-          required
-        />
-        <TextField
-          label="Confirm Password"
-          type="password"
-          value={confirm}
-          onChange={(e) => setConfirm(e.target.value)}
-          fullWidth
-          margin="normal"
-          required
-        />
-        <Button type="submit" variant="contained" color="primary" fullWidth sx={{ mt: 2 }}>
-          Register
-        </Button>
-      </form>
-      
-      <Box sx={{ mt: 2, textAlign: "center" }}>
-        <Typography variant="body2">
-          Already registered?{" "}
-          <Link component="button" onClick={onSwitchToLogin}>
-            Login
-          </Link>
-        </Typography>
-      </Box>
-    </Paper>
-  );
-};
+     <Box
+      sx={{
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        padding: 2,
+      }}
+    >
+      <Paper
+        elevation={8}
+        sx={{
+          padding: 4,
+          maxWidth: 400,
+          width: '100%',
+          borderRadius: 2,
+          background: 'rgba(255, 255, 255, 0.95)',
+        }}
+      >
+        <Box sx={{ textAlign: 'center', mb: 3 }}>
+          <Typography variant="h4" component="h1" gutterBottom>
+            🛡️ PII Monitor
+          </Typography>
+          <Typography variant="h6" color="textSecondary">
+            Create your account
+          </Typography>
+        </Box>
 
-export default RegisterForm;
+        {error && (
+          <Alert severity="error" sx={{ mb: 2 }}>
+            {error}
+          </Alert>
+        )}
+
+        {success && (
+          <Alert severity="success" sx={{ mb: 2 }}>
+            {success}
+          </Alert>
+        )}
+
+        <form onSubmit={handleSubmit}>
+          <TextField
+            fullWidth
+            label="Username"
+            variant="outlined"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            required
+            sx={{ mb: 2 }}
+            disabled={loading}
+          />
+
+          <TextField
+            fullWidth
+            label="Email"
+            type="email"
+            variant="outlined"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            sx={{ mb: 2 }}
+            disabled={loading}
+          />
+          
+          <TextField
+            fullWidth
+            label="Password"
+            type="password"
+            variant="outlined"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            sx={{ mb: 2 }}
+            disabled={loading}
+          />
+
+          <TextField
+            fullWidth
+            label="Confirm Password"
+            type="password"
+            variant="outlined"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            required
+            sx={{ mb: 3 }}
+            disabled={loading}
+          />
+
+          <Button
+            type="submit"
+            fullWidth
+            variant="contained"
+            size="large"
+            disabled={loading}
+            sx={{ mb: 2 }}
+          >
+            {loading ? <CircularProgress size={24} /> : 'Register'}
+          </Button>
+
+          <Button
+            fullWidth
+            variant="text"
+            onClick={onSwitchToLogin}
+            disabled={loading}
+          >
+            Already have an account? Login
+          </Button>
+        </form>
+      </Paper>
+    </Box>
+  );
+}

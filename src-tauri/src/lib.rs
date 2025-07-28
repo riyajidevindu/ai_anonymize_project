@@ -13,9 +13,76 @@ use image::GenericImageView;
 use std::time::Duration;
 use tokio::time::interval;
 use chrono;
+use std::sync::Arc;
+use tokio::sync::Mutex;
+use std:: collections::HashMap;
 
 // Add this at the top after imports
 const TRAY_ICON_BYTES: &[u8] = include_bytes!("../icons/logo.png");
+
+// The database pool is now guaranteed to be initialized before any commands are called.
+pub struct AppState {
+    db: Arc<Mutex<SqlitePool>>,
+    sessions: Arc<Mutex<HashMap<String, User>>>, // Store user sessions
+}
+
+//Add session tocken generation
+fn generate_session_token() -> String {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    let timestamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    format!("session_{}", timestamp)
+}
+
+#[tauri::command]
+async fn login(username: &str, password: &str, state: State<'_, AppState>) -> Result<String, String> {
+    let pool = state.db.lock().await;
+    let user = match sqlx::query_as::<_, User>("SELECT id, username, email, password_hash FROM users WHERE username = ?")
+        .bind(username)
+        .fetch_one(&*pool)
+        .await
+    {
+        Ok(user) => user,
+        Err(_) => return Err("Invalid username or password".to_string()),
+    };
+
+    match verify(password, &user.password_hash) {
+        Ok(true) => {
+            // Generate session token
+            let session_token = generate_session_token();
+            // Store session in memory
+            state.sessions.lock().await.insert(session_token.clone(), user.clone());
+            Ok(session_token)
+        },
+        _ => Err("Invalid username or password".to_string()),
+    }
+}
+
+#[tauri::command]
+async fn validate_session(token: String, state: State<'_, AppState>) -> Result<UserFrontend, String> {
+    let sessions = state.sessions.lock().await;
+    if let Some(user) = sessions.get(&token) {
+        Ok(UserFrontend {
+            id: user.id,
+            username: user.username.clone(),
+            email: user.email.clone(),
+        })
+    } else {
+        Err("Invalid session token".to_string())
+    }
+}
+
+#[tauri::command]
+async fn logout(token: String, state: State<'_, AppState>) -> Result<String, String> {
+    let mut sessions = state.sessions.lock().await;
+    if sessions.remove(&token).is_some() {
+        Ok("Logged out successfully".to_string())
+    } else {
+        Err("Invalid session token".to_string())
+    }
+}
 
 // Add this struct for browser monitoring
 #[derive(Clone)]
@@ -32,6 +99,21 @@ struct PIIDetection {
     severity: String,
 }
 
+#[derive(Serialize, Clone)]
+pub struct UserFrontend {
+    pub id: i32,
+    pub username: String,
+    pub email: String,
+}
+
+#[derive(sqlx::FromRow, Serialize, Deserialize, Clone)]
+pub struct User {
+    pub id: i32,
+    pub username: String,
+    pub email: String,
+    pub password_hash: String,
+}
+
 // Helper function to create Image from PNG bytes
 fn create_tray_icon() -> Result<Image<'static>, Box<dyn std::error::Error>> {
     let img = image::load_from_memory(TRAY_ICON_BYTES)?;
@@ -46,10 +128,12 @@ fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
 }
 
+// FIXED: Proper database access with mutex handling
 #[tauri::command]
 async fn handle_pii_detection(detection: PIIDetection, state: State<'_, AppState>) -> Result<String, String> {
     println!("PII detected from browser: {:?}", detection);
     
+    let pool = state.db.lock().await;
     // Store in database
     let result = sqlx::query(
         "INSERT INTO pii_detections (pii_type, content, url, timestamp, severity) VALUES (?, ?, ?, ?, ?)"
@@ -59,7 +143,7 @@ async fn handle_pii_detection(detection: PIIDetection, state: State<'_, AppState
     .bind(&detection.url)
     .bind(&detection.timestamp)
     .bind(&detection.severity)
-    .execute(&state.db)
+    .execute(&*pool)
     .await;
 
     match result {
@@ -95,13 +179,13 @@ async fn monitor_browser_content(app_handle: tauri::AppHandle) {
         // Check active browser windows and their content
         if let Ok(content) = get_active_browser_content().await {
             if let Some(pii_data) = detect_pii_in_content(&content) {
-                // Send PII detection to frontend - Fix: use emit instead of emit_all
+                // Send PII detection to frontend
                 let _ = app_handle.emit("pii-detected", &pii_data);
                 
-                // Show system notification - Fix: use the correct function name
+                // Show system notification
                 show_pii_notification(&pii_data);
                 
-                // Log to database - Fix: add the missing function
+                // Log to database
                 if let Some(app_state) = app_handle.try_state::<AppState>() {
                     let _ = log_pii_detection(pii_data, &app_state).await;
                 }
@@ -131,8 +215,9 @@ async fn get_active_browser_content() -> Result<String, String> {
     Ok(test_scenarios[scenario_index as usize].to_string())
 }
 
-// Add the missing log_pii_detection function
-async fn log_pii_detection(detection: PIIDetection, state: &State<'_, AppState>) -> Result<(), sqlx::Error> {
+// FIXED: Proper database access with mutex handling
+async fn log_pii_detection(detection: PIIDetection, state: &State<'_, AppState>) -> Result<(), String> {
+    let pool = state.db.lock().await;
     sqlx::query(
         "INSERT INTO pii_detections (pii_type, content, url, timestamp, severity) VALUES (?, ?, ?, ?, ?)"
     )
@@ -141,8 +226,9 @@ async fn log_pii_detection(detection: PIIDetection, state: &State<'_, AppState>)
     .bind(&detection.url)
     .bind(&detection.timestamp)
     .bind(&detection.severity)
-    .execute(&state.db)
-    .await?;
+    .execute(&*pool)
+    .await
+    .map_err(|e| format!("Database error: {}", e))?;
     
     Ok(())
 }
@@ -156,7 +242,7 @@ fn detect_pii_in_content(content: &str) -> Option<PIIDetection> {
     ];
     
     for (pattern, pii_type) in patterns {
-        if let Ok(regex) = regex::Regex::new(pattern) { // Use full path instead of import
+        if let Ok(regex) = regex::Regex::new(pattern) {
             if let Some(captures) = regex.find(content) {
                 return Some(PIIDetection {
                     pii_type: pii_type.to_string(),
@@ -172,26 +258,15 @@ fn detect_pii_in_content(content: &str) -> Option<PIIDetection> {
 }
 
 fn show_pii_notification(detection: &PIIDetection) {
-    // You can use system notifications here
     println!("🚨 PII DETECTED: {} on {}", detection.pii_type, detection.url);
 }
 
-#[derive(sqlx::FromRow, Serialize, Deserialize)]
-pub struct User {
-    pub id: i32,
-    pub username: String,
-    pub email: String,
-    pub password_hash: String,
-}
-
-pub struct AppState {
-    db: SqlitePool,
-}
-
+// FIXED: All database commands with proper mutex handling
 #[tauri::command]
 async fn test_db_connection(state: State<'_, AppState>) -> Result<String, String> {
+    let pool = state.db.lock().await;
     let result = sqlx::query_as::<_, (i32,)>("SELECT 1")
-        .fetch_one(&state.db)
+        .fetch_one(&*pool)
         .await;
 
     match result {
@@ -202,13 +277,14 @@ async fn test_db_connection(state: State<'_, AppState>) -> Result<String, String
 
 #[tauri::command]
 async fn register(username: &str, email: &str, password: &str, state: State<'_, AppState>) -> Result<String, String> {
+    let pool = state.db.lock().await;
     let hashed_password = hash(password, DEFAULT_COST).map_err(|e| format!("Failed to hash password: {}", e))?;
 
     let result = sqlx::query("INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)")
         .bind(username)
         .bind(email)
         .bind(&hashed_password)
-        .execute(&state.db)
+        .execute(&*pool)
         .await;
 
     match result {
@@ -217,24 +293,8 @@ async fn register(username: &str, email: &str, password: &str, state: State<'_, 
     }
 }
 
-#[tauri::command]
-async fn login(username: &str, password: &str, state: State<'_, AppState>) -> Result<String, String> {
-    let user = match sqlx::query_as::<_, User>("SELECT id, username, email, password_hash FROM users WHERE username = ?")
-        .bind(username)
-        .fetch_one(&state.db)
-        .await
-    {
-        Ok(user) => user,
-        Err(_) => return Err("Invalid username or password".to_string()),
-    };
 
-    match verify(password, &user.password_hash) {
-        Ok(true) => Ok("Login successful".to_string()),
-        _ => Err("Invalid username or password".to_string()),
-    }
-}
-
-async fn setup_database(app_handle: tauri::AppHandle) -> Result<SqlitePool, Box<dyn std::error::Error>> {
+async fn setup_database(app_handle: tauri::AppHandle) -> Result<SqlitePool, Box<dyn std::error::Error + Send + Sync>> {
     let app_data_dir = app_handle.path().app_data_dir().expect("Failed to get app data dir");
     println!("App data directory: {:?}", app_data_dir);
 
@@ -263,15 +323,18 @@ async fn setup_database(app_handle: tauri::AppHandle) -> Result<SqlitePool, Box<
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
+            // Block on the database setup so that the state is initialized before the app runs
             let handle = app.handle().clone();
-            tauri::async_runtime::spawn(async move {
-                let pool = setup_database(handle.clone())
-                    .await
-                    .expect("Failed to setup database");
-                handle.manage(AppState { db: pool });
+            let pool = tauri::async_runtime::block_on(setup_database(handle))
+                .expect("Failed to setup database. The application cannot start.");
+
+            // Manage the fully initialized state
+            app.manage(AppState {
+                db: Arc::new(Mutex::new(pool)),
+                sessions: Arc::new(Mutex::new(HashMap::new()))
             });
 
-                // Create menu items with unique IDs
+            // Create menu items with unique IDs
             let show = MenuItem::with_id(app.handle(), "show", "Show", true, None::<&str>)?;
             let quit = MenuItem::with_id(app.handle(), "quit", "Quit", true, None::<&str>)?;
             let start_monitor = MenuItem::with_id(app.handle(), "start_monitor", "Start Monitoring", true, None::<&str>)?;
@@ -280,20 +343,20 @@ pub fn run() {
             tray_menu.append(&quit)?;
             tray_menu.append(&start_monitor)?;
 
-              // Create the tray icon using the helper function
+            // Create the tray icon using the helper function
             let tray_icon = create_tray_icon().map_err(|e| format!("Failed to create tray icon: {}", e))?;
 
-           let _tray = TrayIconBuilder::new()
+            let _tray = TrayIconBuilder::new()
                 .icon(tray_icon)
                 .menu(&tray_menu)
                 .on_menu_event(move |app, event| {
-                      println!("Menu event received: {:?}", event.id());
+                    println!("Menu event received: {:?}", event.id());
                     match event.id().as_ref() {
-                        "quit" => {  // Changed from "Quit" to "quit" to match menu item ID
+                        "quit" => {
                             println!("Quitting application...");
                             app.exit(0);
                         }
-                        "show" => {  // Changed from "Show" to "show" to match menu item ID
+                        "show" => {
                             println!("Showing window...");
                             if let Some(window) = app.get_webview_window("main") {
                                 let _ = window.show();
@@ -301,18 +364,18 @@ pub fn run() {
                                 let _ = window.unminimize();
                             }
                         }
-                         "start_monitor" => {
-                    println!("Starting PII monitoring...");
-                    let app_clone = app.clone();
-                    tauri::async_runtime::spawn(async move {
-                        let _ = start_browser_monitoring(app_clone).await;
-                    });
-                }
-                _ => {
-                    println!("Unknown menu event: {:?}", event.id()); 
-                }
-            }
-        })
+                        "start_monitor" => {
+                            println!("Starting PII monitoring...");
+                            let app_clone = app.clone();
+                            tauri::async_runtime::spawn(async move {
+                                let _ = start_browser_monitoring(app_clone).await;
+                            });
+                        }
+                        _ => {
+                            println!("Unknown menu event: {:?}", event.id()); 
+                        }
+                    }
+                })
                 .build(app.handle())?;
             Ok(())
         })
@@ -329,8 +392,10 @@ pub fn run() {
             test_db_connection,
             register,
             login,
+            validate_session,
+            logout,
             handle_pii_detection,
-            start_browser_monitoring 
+            start_browser_monitoring
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -1,18 +1,24 @@
 import React from 'react';
 
-export default function DashboardWidget() {
-  // Sample statistics—replace with API/user data
+interface DashboardWidgetProps {
+  user: {
+    id: number;
+    username: string;
+    email: string;
+    password: string;
+  } | null;
+}
+
+const DashboardWidget: React.FC<DashboardWidgetProps> = ({ user }) => {
   return (
-    <div className="dashboard">
-      <h1>GenAI Usage in Organization</h1>
-      <div className="stats-cards">
-        <div className="card violet">Violations Prevented: <b>465</b></div>
-        <div className="card">Shadow AI Applications: <b>107</b></div>
-        <div className="card">Users Detected: <b>5</b></div>
-      </div>
-      {/* Analytics charts and violation breakdown go here */}
+    <div>
+      <h1>Dashboard</h1>
+      {user && (
+        <p>Welcome back, {user.username}!</p>
+      )}
+      {/* Add your dashboard content here */}
     </div>
   );
 };
 
-
+export default DashboardWidget;
