@@ -1,19 +1,73 @@
 import React from 'react';
-import { Typography, Box } from '@mui/material';
+import { Typography, Box, Paper, useMediaQuery, useTheme } from '@mui/material';
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
+
+const data = [
+  { name: 'WebApp1', value: 400 },
+  { name: 'WebApp2', value: 300 },
+  { name: 'MobileApp1', value: 300 },
+  { name: 'DesktopApp1', value: 200 },
+  { name: 'WebApp3', value: 150 },
+  { name: 'Internal Tool', value: 100 },
+];
+
+const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#AF19FF', '#FF4560'];
+
+const CustomTooltip = ({ active, payload }: any) => {
+  if (active && payload && payload.length) {
+    return (
+      <Paper elevation={3} sx={{ p: 2, boxShadow: '0 10px 20px rgba(0,0,0,0.19), 0 6px 6px rgba(0,0,0,0.23)' }}>
+        <Typography variant="h6">{payload[0].name}</Typography>
+        <Typography variant="body1">{`Value : ${payload[0].value}`}</Typography>
+      </Paper>
+    );
+  }
+
+  return null;
+};
 
 const AppComparisionWidget: React.FC = () => {
+  const theme = useTheme();
+
   return (
-    <React.Fragment>
-      <Typography component="h2" variant="h6" color="primary" gutterBottom>
-        App Comparison
-      </Typography>
-      <Box sx={{ flexGrow: 1 }}>
-        {/* App comparison content will go here */}
-        <Typography>
-          App comparison placeholder
+    <Box sx={{ position: 'relative', width: '100%', height: '100%' }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <Pie
+            data={data}
+            cx="50%"
+            cy="50%"
+            labelLine={false}
+            outerRadius="100%"
+            innerRadius="70%"
+            fill="#8884d8"
+            dataKey="value"
+            isAnimationActive={true}
+          >
+            {data.map((entry, index) => (
+              <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+            ))}
+          </Pie>
+          <Tooltip content={<CustomTooltip />} />
+        </PieChart>
+      </ResponsiveContainer>
+      <Box
+        sx={{
+          position: 'absolute',
+          top: '50%',
+          left: '50%',
+          transform: 'translate(-50%, -50%)',
+          textAlign: 'center',
+        }}
+      >
+        <Typography variant="h6" component="h2" color="primary">
+          App
+        </Typography>
+        <Typography variant="h6" component="h2" color="primary">
+          Comparison
         </Typography>
       </Box>
-    </React.Fragment>
+    </Box>
   );
 };
 

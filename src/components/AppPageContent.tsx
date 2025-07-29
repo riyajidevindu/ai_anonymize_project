@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 
 import DashboardWidget from './DashboardWidget.tsx';
-import DetectionLogsWidget from './DetectionLogsWidget';
+import DetectionLogsWidget from './DetectionLogsWidget.tsx';
 import AvoidanceStrategiesWidget from './AvoidanceStrategiesWidget';
 import PIIAnalyticsWidget from './PIIAnalyticsWidget';
 import AppComparisionWidget from './AppComparisionWidget';

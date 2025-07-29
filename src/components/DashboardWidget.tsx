@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Box, Paper, Typography } from '@mui/material';
 import PIIAnalyticsWidget from './PIIAnalyticsWidget';
 import DetectionLogsWidget from './DetectionLogsWidget';
@@ -14,47 +14,68 @@ interface DashboardWidgetProps {
 }
 
 const DashboardWidget: React.FC<DashboardWidgetProps> = ({ user }) => {
+  const [focused, setFocused] = useState<string | null>(null);
+
+  const getStyle = (widgetName: string, defaultFlex: number) => {
+    const isFocused = focused === widgetName;
+    const isAnotherFocused = focused !== null && !isFocused;
+
+    let flexGrow;
+    if (isFocused) {
+      flexGrow = 5; // Greatly expand the focused item
+    } else if (isAnotherFocused) {
+      flexGrow = 1; // Shrink non-focused items
+    } else {
+      flexGrow = defaultFlex; // Use default size when nothing is focused
+    }
+
+    return {
+      flexGrow,
+      transition: 'flex-grow 0.5s ease-in-out',
+      minHeight: '200px', // Guarantee visibility
+      minWidth: '200px',  // Guarantee visibility
+      display: 'flex',
+      flexDirection: 'column',
+    };
+  };
+
   return (
-    <Box sx={{ flexGrow: 1, p: 3 }}>
-      <Typography variant="h4" gutterBottom>
-        Dashboard
-      </Typography>
+    <Box sx={{ p: 3, display: 'flex', flexDirection: 'column', height: 'calc(100vh - 10px)' }}>
       {user && (
-        <Typography variant="h6" gutterBottom>
+        <Typography variant="h4" gutterBottom sx={{ textAlign: 'center' }}>
           Welcome back, {user.username}!
         </Typography>
       )}
-      <Box
-        display="grid"
-        gridTemplateColumns="repeat(12, 1fr)"
-        gap={3}
+      <Box 
+        display="flex" 
+        flexDirection="column" 
+        gap={3} 
+        flexGrow={1} 
+        onMouseLeave={() => setFocused(null)}
       >
-        <Box gridColumn="span 8">
-          <Paper
-            sx={{
-              p: 2,
-              display: 'flex',
-              flexDirection: 'column',
-              height: 240,
-            }}
+        <Box display="flex" flexDirection="row" gap={3} sx={{ flexGrow: 1, minHeight: 0 }}>
+          <Box
+            sx={getStyle('pii', 2)}
+            onMouseEnter={() => setFocused('pii')}
           >
-            <PIIAnalyticsWidget />
-          </Paper>
-        </Box>
-        <Box gridColumn="span 4">
-          <Paper
-            sx={{
-              p: 2,
-              display: 'flex',
-              flexDirection: 'column',
-              height: 240,
-            }}
+            <Paper sx={{ p: 2, width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
+              <PIIAnalyticsWidget />
+            </Paper>
+          </Box>
+          <Box
+            sx={getStyle('comparison', 1)}
+            onMouseEnter={() => setFocused('comparison')}
           >
-            <AppComparisionWidget />
-          </Paper>
+            <Paper sx={{ p: 2, width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
+              <AppComparisionWidget />
+            </Paper>
+          </Box>
         </Box>
-        <Box gridColumn="span 12">
-          <Paper sx={{ p: 2, display: 'flex', flexDirection: 'column' }}>
+        <Box
+          sx={getStyle('logs', 1)}
+          onMouseEnter={() => setFocused('logs')}
+        >
+          <Paper sx={{ p: 2, width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
             <DetectionLogsWidget />
           </Paper>
         </Box>
