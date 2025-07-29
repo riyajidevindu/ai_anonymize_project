@@ -2,10 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 
 import DashboardWidget from './DashboardWidget.tsx';
-import DetectionLogsWidget from './DetectionLogsWidget.tsx';
+import DetectionLogsPage from './DetectionLogsPage';
 import AvoidanceStrategiesWidget from './AvoidanceStrategiesWidget';
-import PIIAnalyticsWidget from './PIIAnalyticsWidget';
-import AppComparisionWidget from './AppComparisionWidget';
+import PIIAnalyticsWidget from './Dashboard/PIIAnalyticsWidget';
+import AppComparisionWidget from './Dashboard/AppComparisionWidget';
 import PercentagesMetricsWidget from './PercentagesWidget';
 import ReportsWidget from './ReportWidget';
 import AccountSettingsWidget from './AccountSettingsWidget';
@@ -65,7 +65,7 @@ const AppPageContent: React.FC<AppPageContentProps> = ({ user, onLogout }) => {
   const routeComponents = {
     '/': DashboardWidget,
     '/dashboard': DashboardWidget,
-    '/detection-logs': DetectionLogsWidget,
+    '/detection-logs': DetectionLogsPage,
     '/avoidance-strategies': AvoidanceStrategiesWidget,
     '/pii-analytics': PIIAnalyticsWidget,
     '/reports': ReportsWidget,

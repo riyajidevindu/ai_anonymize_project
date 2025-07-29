@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS user_prompts (
     processed_by TEXT,
     source_app TEXT NOT NULL,
     device_info TEXT,
+    user_accepted BOOLEAN NOT NULL DEFAULT 0,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
