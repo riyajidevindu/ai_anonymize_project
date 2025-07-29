@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 
 import DashboardWidget from './DashboardWidget.tsx';
-import DetectionLogsWidget from './DetectionLogsWidget.tsx';
+import DetectionLogsPage from './DetectionLogsPage';
 import AvoidanceStrategiesWidget from './AvoidanceStrategiesWidget';
 import PIIAnalyticsWidget from './PIIAnalyticsWidget';
 import AppComparisionWidget from './AppComparisionWidget';
@@ -65,7 +65,7 @@ const AppPageContent: React.FC<AppPageContentProps> = ({ user, onLogout }) => {
   const routeComponents = {
     '/': DashboardWidget,
     '/dashboard': DashboardWidget,
-    '/detection-logs': DetectionLogsWidget,
+    '/detection-logs': DetectionLogsPage,
     '/avoidance-strategies': AvoidanceStrategiesWidget,
     '/pii-analytics': PIIAnalyticsWidget,
     '/reports': ReportsWidget,
