@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Box, Paper, Typography } from '@mui/material';
-import PIIAnalyticsWidget from './PIIAnalyticsWidget';
-import DetectionLogsWidget from './DetectionLogsWidget';
-import AppComparisionWidget from './AppComparisionWidget';
+import PIIAnalyticsWidget from './Dashboard/PIIAnalyticsWidget';
+import DetectionLogsWidget from './Dashboard/DetectionLogsWidget';
+import AppComparisionWidget from './Dashboard/AppComparisionWidget';
 
 interface DashboardWidgetProps {
   user: {
