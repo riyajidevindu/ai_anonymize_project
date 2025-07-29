@@ -1,41 +1,60 @@
 // src/components/Auth/LoginForm.tsx
 import React, { useState } from "react";
-import { Box, Button, TextField, Typography, Paper, Link, Alert, CircularProgress } from "@mui/material";
+import {
+  Box,
+  Button,
+  TextField,
+  Typography,
+  Paper,
+  Link,
+  Alert,
+  CircularProgress,
+} from "@mui/material";
 import { invoke } from "@tauri-apps/api/core";
+import logo from "../../../public/images/logo.png";
 
 interface LoginFormProps {
-   onLoginSuccess: (username: string, password: string) => Promise<void>;
+  onLoginSuccess: (username: string, password: string) => Promise<void>;
   onSwitchToRegister: () => void;
 }
 
-export default function LoginForm({ onLoginSuccess, onSwitchToRegister }: LoginFormProps) {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+export default function LoginForm({
+  onLoginSuccess,
+  onSwitchToRegister,
+}: LoginFormProps) {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
+    setError("");
     setLoading(true);
+    setSuccess("");
 
     try {
-  await onLoginSuccess(username, password);
+      await onLoginSuccess(username, password);
+      setSuccess("Registration successful! You can now login.");
+      setTimeout(() => {
+        onLoginSuccess(username, password);
+      }, 2000);
     } catch (error) {
-      setError(typeof error === 'string' ? error : 'Login failed');
+      setError(typeof error === "string" ? error : "Login failed");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-      <Box
+    <Box
       sx={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
         padding: 2,
       }}
     >
@@ -44,15 +63,43 @@ export default function LoginForm({ onLoginSuccess, onSwitchToRegister }: LoginF
         sx={{
           padding: 4,
           maxWidth: 400,
-          width: '100%',
+          width: "100%",
           borderRadius: 2,
-          background: 'rgba(255, 255, 255, 0.95)',
+          background: "rgba(255, 255, 255, 0.95)",
         }}
       >
-        <Box sx={{ textAlign: 'center', mb: 3 }}>
-          <Typography variant="h4" component="h1" gutterBottom>
-            🛡️ PII Monitor
+        <Box
+          sx={{
+            textAlign: "center", // Centers child elements (like the subtitle)
+            mb: 3,
+            display: "flex", // Enables flexbox for direct children
+            flexDirection: "column", // Stacks items vertically
+            alignItems: "center", // Horizontally centers all children
+          }}
+        >
+          {/* Logo + Title (now properly centered) */}
+          <Typography
+            variant="h4"
+            component="h1"
+            sx={{
+              display: "flex",
+              alignItems: "center", // Keeps logo/text vertically aligned
+              justifyContent: "center", // Centers the flex container itself
+              mb: 1, // Spacing below the title
+            }}
+          >
+            <img
+              src={logo}
+              alt="PII Monitor Logo"
+              style={{
+                height: "80px",
+                marginRight: "10px",
+              }}
+            />
+            PII Monitor
           </Typography>
+
+          {/* Subtitle (automatically centered via parent Box) */}
           <Typography variant="h6" color="textSecondary">
             Login to your account
           </Typography>
@@ -63,6 +110,11 @@ export default function LoginForm({ onLoginSuccess, onSwitchToRegister }: LoginF
             {error}
           </Alert>
         )}
+         {success && (
+                  <Alert severity="success" sx={{ mb: 2 }}>
+                    {success}
+                  </Alert>
+                )}
 
         <form onSubmit={handleSubmit}>
           <TextField
@@ -75,7 +127,7 @@ export default function LoginForm({ onLoginSuccess, onSwitchToRegister }: LoginF
             sx={{ mb: 2 }}
             disabled={loading}
           />
-          
+
           <TextField
             fullWidth
             label="Password"
@@ -96,7 +148,7 @@ export default function LoginForm({ onLoginSuccess, onSwitchToRegister }: LoginF
             disabled={loading}
             sx={{ mb: 2 }}
           >
-            {loading ? <CircularProgress size={24} /> : 'Login'}
+            {loading ? <CircularProgress size={24} /> : "Login"}
           </Button>
 
           <Button

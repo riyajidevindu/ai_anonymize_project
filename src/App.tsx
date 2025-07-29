@@ -18,7 +18,7 @@ interface User {
 
 export default function SafeTriggerApp() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [showRegister, setShowRegister] = useState(true);
+  const [showRegister, setShowRegister] = useState(false);
   const [sessionToken, setSessionToken] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -125,7 +125,7 @@ const handleLoginSuccess = async (username: string, password: string) => {
               onLoginSuccess={handleLoginSuccess}
               onSwitchToRegister={() => setShowRegister(true)}
             />
-          )
+          ) 
         ) : (
           <AppProvider
             navigation={NAVIGATION}
