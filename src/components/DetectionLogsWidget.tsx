@@ -1,11 +1,19 @@
 import React from 'react';
+import { Typography, Box } from '@mui/material';
 
 const DetectionLogsWidget: React.FC = () => {
   return (
-    <div>
-      {/* Detection logs content goes here */}
-      Detection Logs Widget
-    </div>
+    <React.Fragment>
+      <Typography component="h2" variant="h6" color="primary" gutterBottom>
+        Detection Logs
+      </Typography>
+      <Box sx={{ flexGrow: 1 }}>
+        {/* Table of detection logs will go here */}
+        <Typography>
+          Detection logs placeholder
+        </Typography>
+      </Box>
+    </React.Fragment>
   );
 };
 

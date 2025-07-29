@@ -1,4 +1,8 @@
 import React from 'react';
+import { Box, Paper, Typography } from '@mui/material';
+import PIIAnalyticsWidget from './PIIAnalyticsWidget';
+import DetectionLogsWidget from './DetectionLogsWidget';
+import AppComparisionWidget from './AppComparisionWidget';
 
 interface DashboardWidgetProps {
   user: {
@@ -11,13 +15,51 @@ interface DashboardWidgetProps {
 
 const DashboardWidget: React.FC<DashboardWidgetProps> = ({ user }) => {
   return (
-    <div>
-      <h1>Dashboard</h1>
+    <Box sx={{ flexGrow: 1, p: 3 }}>
+      <Typography variant="h4" gutterBottom>
+        Dashboard
+      </Typography>
       {user && (
-        <p>Welcome back, {user.username}!</p>
+        <Typography variant="h6" gutterBottom>
+          Welcome back, {user.username}!
+        </Typography>
       )}
-      {/* Add your dashboard content here */}
-    </div>
+      <Box
+        display="grid"
+        gridTemplateColumns="repeat(12, 1fr)"
+        gap={3}
+      >
+        <Box gridColumn="span 8">
+          <Paper
+            sx={{
+              p: 2,
+              display: 'flex',
+              flexDirection: 'column',
+              height: 240,
+            }}
+          >
+            <PIIAnalyticsWidget />
+          </Paper>
+        </Box>
+        <Box gridColumn="span 4">
+          <Paper
+            sx={{
+              p: 2,
+              display: 'flex',
+              flexDirection: 'column',
+              height: 240,
+            }}
+          >
+            <AppComparisionWidget />
+          </Paper>
+        </Box>
+        <Box gridColumn="span 12">
+          <Paper sx={{ p: 2, display: 'flex', flexDirection: 'column' }}>
+            <DetectionLogsWidget />
+          </Paper>
+        </Box>
+      </Box>
+    </Box>
   );
 };
 

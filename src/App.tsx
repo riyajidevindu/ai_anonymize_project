@@ -62,6 +62,7 @@ const handleLoginSuccess = async (username: string, password: string) => {
       setSessionToken(token);
       setIsAuthenticated(true);
       localStorage.setItem('sessionToken', token);
+      window.history.pushState({}, '', '/');
       
       console.log('Login successful for user:', userData.username);
     } catch (error) {

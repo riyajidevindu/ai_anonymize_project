@@ -44,6 +44,5 @@ dist-ssr
 .idea/
 
 # Local database files
-# Just for check
 *.db
 *.db-journal
