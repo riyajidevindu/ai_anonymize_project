@@ -1,25 +1,38 @@
 import React, { useState } from "react";
-import { Box, Button, TextField, Typography, Paper, Link, Alert, CircularProgress } from "@mui/material";
+import {
+  Box,
+  Button,
+  TextField,
+  Typography,
+  Paper,
+  Link,
+  Alert,
+  CircularProgress,
+} from "@mui/material";
 import { invoke } from "@tauri-apps/api/core";
+import logo from "../../../public/images/logo.png";
 
 interface RegisterFormProps {
   onRegisterSuccess: () => void;
   onSwitchToLogin: () => void;
 }
 
-export default function RegisterForm({ onRegisterSuccess, onSwitchToLogin }: RegisterFormProps) {
-  const [username, setUsername] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+export default function RegisterForm({
+  onRegisterSuccess,
+  onSwitchToLogin,
+}: RegisterFormProps) {
+  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
 
     if (password !== confirmPassword) {
       setError("Passwords do not match");
@@ -27,33 +40,33 @@ export default function RegisterForm({ onRegisterSuccess, onSwitchToLogin }: Reg
     }
 
     if (password.length < 6) {
-      setError('Password must be at least 6 characters long');
+      setError("Password must be at least 6 characters long");
       return;
     }
 
     setLoading(true);
 
     try {
-      await invoke('register', { username, email, password });
-      setSuccess('Registration successful! You can now login.');
+      await invoke("register", { username, email, password });
+      setSuccess("Registration successful! You can now login.");
       setTimeout(() => {
         onRegisterSuccess();
       }, 2000);
     } catch (error) {
-      setError(typeof error === 'string' ? error : 'Registration failed');
+      setError(typeof error === "string" ? error : "Registration failed");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-     <Box
+    <Box
       sx={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
         padding: 2,
       }}
     >
@@ -62,14 +75,40 @@ export default function RegisterForm({ onRegisterSuccess, onSwitchToLogin }: Reg
         sx={{
           padding: 4,
           maxWidth: 400,
-          width: '100%',
+          width: "100%",
           borderRadius: 2,
-          background: 'rgba(255, 255, 255, 0.95)',
+          background: "rgba(255, 255, 255, 0.95)",
         }}
       >
-        <Box sx={{ textAlign: 'center', mb: 3 }}>
-          <Typography variant="h4" component="h1" gutterBottom>
-            🛡️ PII Monitor
+        <Box
+          sx={{
+            textAlign: "center",
+            mb: 3,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+          }}
+        >
+          {/* Logo only - top row */}
+          <img
+            src={logo}
+            alt="PII Monitor Logo"
+            style={{
+              height: "120px",
+              marginBottom: "0px", // Reduced from 16px to 8px
+            }}
+          />
+
+          {/* "Safe Trigger" text - middle row */}
+          <Typography
+            variant="h4"
+            component="h1"
+            sx={{
+              mb: 1, // Space between title and subtitle remains the same
+              fontWeight: 600,
+            }}
+          >
+            Safe Trigger
           </Typography>
           <Typography variant="h6" color="textSecondary">
             Create your account
@@ -111,7 +150,7 @@ export default function RegisterForm({ onRegisterSuccess, onSwitchToLogin }: Reg
             sx={{ mb: 2 }}
             disabled={loading}
           />
-          
+
           <TextField
             fullWidth
             label="Password"
@@ -144,7 +183,7 @@ export default function RegisterForm({ onRegisterSuccess, onSwitchToLogin }: Reg
             disabled={loading}
             sx={{ mb: 2 }}
           >
-            {loading ? <CircularProgress size={24} /> : 'Register'}
+            {loading ? <CircularProgress size={24} /> : "Register"}
           </Button>
 
           <Button
