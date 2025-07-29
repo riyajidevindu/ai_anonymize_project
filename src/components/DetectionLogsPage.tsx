@@ -1,7 +1,10 @@
 import React, { useState, useMemo } from 'react';
-import { Typography, Box, Paper, Card, CardContent, TextField, Select, MenuItem, InputLabel, FormControl, ToggleButtonGroup, ToggleButton, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
+import { Typography, Box, ToggleButtonGroup, ToggleButton } from '@mui/material';
+import LogCard, { Log } from './DetectionLogs/LogCard';
+import LogsTableView from './DetectionLogs/LogsTableView';
+import LogFilters from './DetectionLogs/LogFilters';
 
-const detectionLogs = [
+const detectionLogs: Log[] = [
   {
     id: 1,
     dateTime: '2023-10-28 10:30:00',
@@ -36,71 +39,6 @@ const detectionLogs = [
   },
 ];
 
-type Log = typeof detectionLogs[0];
-
-const LogCard: React.FC<{ log: Log }> = ({ log }) => (
-  <Card sx={{
-    p: 2,
-    boxShadow: '0 10px 20px rgba(0,0,0,0.19), 0 6px 6px rgba(0,0,0,0.23)',
-    transition: 'transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out',
-    '&:hover': {
-      transform: 'scale(1.02)',
-      boxShadow: '0 14px 28px rgba(0,0,0,0.25), 0 10px 10px rgba(0,0,0,0.22)',
-    },
-  }}>
-    <CardContent>
-      <Typography variant="caption" color="text.secondary">
-        {log.dateTime} - {log.source}
-      </Typography>
-      <Box mt={2}>
-        <Typography variant="subtitle1" gutterBottom>Input Prompt</Typography>
-        <Paper variant="outlined" sx={{ p: 1, backgroundColor: 'action.hover' }}>
-          <Typography variant="body2">{log.inputPrompt}</Typography>
-        </Paper>
-      </Box>
-      <Box mt={2}>
-        <Typography variant="subtitle1" gutterBottom>Anonymized Prompt</Typography>
-        <Paper variant="outlined" sx={{ p: 1, backgroundColor: 'action.hover' }}>
-          <Typography variant="body2" color="success.main">{log.anonymizedPrompt}</Typography>
-        </Paper>
-      </Box>
-      <Box mt={2}>
-        <Typography variant="subtitle1">Detected PII:</Typography>
-        <Typography variant="body2" color="error.main">{log.piiTypes}</Typography>
-      </Box>
-    </CardContent>
-  </Card>
-);
-
-const LogsTableView: React.FC<{ logs: Log[] }> = ({ logs }) => (
-  <Paper sx={{ width: '100%', overflow: 'hidden' }}>
-    <Box sx={{ width: '100%', overflowX: 'auto' }}>
-      <Table stickyHeader size="small">
-        <TableHead>
-          <TableRow>
-            <TableCell>Date/Time</TableCell>
-            <TableCell>Source</TableCell>
-            <TableCell>Detected PII</TableCell>
-            <TableCell>Input Prompt</TableCell>
-            <TableCell>Anonymized Prompt</TableCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {logs.map((log) => (
-            <TableRow hover key={log.id}>
-              <TableCell>{log.dateTime}</TableCell>
-              <TableCell>{log.source}</TableCell>
-              <TableCell>{log.piiTypes}</TableCell>
-              <TableCell>{log.inputPrompt}</TableCell>
-              <TableCell>{log.anonymizedPrompt}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </Box>
-  </Paper>
-);
-
 const DetectionLogsPage: React.FC = () => {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -133,62 +71,34 @@ const DetectionLogsPage: React.FC = () => {
 
   return (
     <Box sx={{ p: 3 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-        <Typography variant="h4" gutterBottom>
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', mb: 2, position: 'relative' }}>
+        <Typography variant="h4" gutterBottom sx={{ textAlign: 'center', flex: 1 }}>
           Detection Logs
         </Typography>
-        <ToggleButtonGroup
-          value={viewMode}
-          exclusive
-          onChange={handleViewChange}
-          aria-label="view mode"
-        >
-          <ToggleButton value="list" aria-label="list view">List</ToggleButton>
-          <ToggleButton value="table" aria-label="table view">Table</ToggleButton>
-        </ToggleButtonGroup>
+        <Box sx={{ position: 'absolute', right: 0 }}>
+          <ToggleButtonGroup
+        value={viewMode}
+        exclusive
+        onChange={handleViewChange}
+        aria-label="view mode"
+          >
+        <ToggleButton value="list" aria-label="list view">List</ToggleButton>
+        <ToggleButton value="table" aria-label="table view">Table</ToggleButton>
+          </ToggleButtonGroup>
+        </Box>
       </Box>
       
-      <Paper sx={{ p: 2, mb: 3, boxShadow: 3 }}>
-        <Box
-          display="grid"
-          gridTemplateColumns={{ xs: '1fr', sm: '1fr 1fr', md: '1fr 1fr 1fr 1fr' }}
-          gap={2}
-        >
-          <TextField
-            label="Start Date"
-            type="date"
-            fullWidth
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-            InputLabelProps={{ shrink: true }}
-          />
-          <TextField
-            label="End Date"
-            type="date"
-            fullWidth
-            value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
-            InputLabelProps={{ shrink: true }}
-          />
-          <FormControl fullWidth>
-            <InputLabel>Source</InputLabel>
-            <Select
-              value={source}
-              label="Source"
-              onChange={(e) => setSource(e.target.value)}
-            >
-              <MenuItem value=""><em>All</em></MenuItem>
-              {sources.map(s => <MenuItem key={s} value={s}>{s}</MenuItem>)}
-            </Select>
-          </FormControl>
-          <TextField
-            label="PII Type"
-            fullWidth
-            value={piiType}
-            onChange={(e) => setPiiType(e.target.value)}
-          />
-        </Box>
-      </Paper>
+      <LogFilters
+        startDate={startDate}
+        endDate={endDate}
+        source={source}
+        piiType={piiType}
+        sources={sources}
+        onStartDateChange={setStartDate}
+        onEndDateChange={setEndDate}
+        onSourceChange={setSource}
+        onPiiTypeChange={setPiiType}
+      />
 
       {viewMode === 'list' ? (
         <Box display="grid" gridTemplateColumns="1fr" gap={3}>
