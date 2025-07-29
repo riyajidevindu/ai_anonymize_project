@@ -82,33 +82,33 @@ export default function RegisterForm({
       >
         <Box
           sx={{
-            textAlign: "center", // Centers child elements (like the subtitle)
+            textAlign: "center",
             mb: 3,
-            display: "flex", // Enables flexbox for direct children
-            flexDirection: "column", // Stacks items vertically
-            alignItems: "center", // Horizontally centers all children
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
           }}
         >
-          {/* Logo + Title (now properly centered) */}
+          {/* Logo only - top row */}
+          <img
+            src={logo}
+            alt="PII Monitor Logo"
+            style={{
+              height: "120px",
+              marginBottom: "0px", // Reduced from 16px to 8px
+            }}
+          />
+
+          {/* "Safe Trigger" text - middle row */}
           <Typography
             variant="h4"
             component="h1"
             sx={{
-              display: "flex",
-              alignItems: "center", // Keeps logo/text vertically aligned
-              justifyContent: "center", // Centers the flex container itself
-              mb: 1, // Spacing below the title
+              mb: 1, // Space between title and subtitle remains the same
+              fontWeight: 600,
             }}
           >
-            <img
-              src={logo}
-              alt="PII Monitor Logo"
-              style={{
-                height: "80px",
-                marginRight: "10px",
-              }}
-            />{" "}
-            PII Monitor
+            Safe Trigger
           </Typography>
           <Typography variant="h6" color="textSecondary">
             Create your account
