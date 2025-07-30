@@ -8,8 +8,8 @@ import PIIAnalyticsWidget from './PIIAnalyticsWidget.tsx';
 import AppComparisionWidget from './Dashboard/AppComparisionWidget';
 import PercentagesMetricsWidget from './PercentagesWidget';
 import ReportsWidget from './ReportWidget';
-import AccountSettingsWidget from './AccountSettingsWidget';
-import AppSettingsWidget from './AppSettingsWidget';
+import AccountSettingsWidget from './Settings/AccountSettingsWidget';
+import AppSettingsWidget from './Settings/AppSettingsWidget';
 
 // User interface for session management
 interface User {

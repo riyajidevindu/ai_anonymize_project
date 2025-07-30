@@ -69,12 +69,12 @@ export const NAVIGATION: Navigation = [
     icon: <Icons.Settings />,
     children: [
       {
-        segment: 'settings/app',
+        segment: 'app',
         title: 'App Settings',
         icon: <Icons.Tune />, // Optional: could be a different icon
       },
       {
-        segment: 'settings/account',
+        segment: 'account',
         title: 'Account Settings',
         icon: <Icons.AccountCircle />,
       },
