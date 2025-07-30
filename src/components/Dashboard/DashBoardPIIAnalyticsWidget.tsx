@@ -1,26 +1,14 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Typography, Box, useTheme, Paper } from '@mui/material';
 import { ResponsiveTreeMap, ComputedNode } from '@nivo/treemap';
+import { getPiiAnalyticsData, PiiAnalyticsData } from '../../services/dashboardService';
 
-const data = {
-  name: 'PII Types',
-  children: [
-    { name: 'Email', value: 10 },
-    { name: 'Phone', value: 3 },
-    { name: 'Address', value: 2 },
-    { name: 'Credit Card', value: 2 },
-    { name: 'SSN', value: 1 },
-    { name: 'Passport', value: 2 },
-    { name: 'Driver\'s License', value: 3 },
-    { name: 'IP Address', value: 1 },
-    { name: 'MAC Address', value: 1 },
-    { name: 'Bank Account', value: 1 },
-  ],
-};
+interface TreemapData {
+  name: string;
+  children: PiiAnalyticsData[];
+}
 
-type Data = typeof data;
-
-const CustomTooltip = ({ node }: { node: ComputedNode<Data> }) => (
+const CustomTooltip = ({ node }: { node: ComputedNode<Omit<PiiAnalyticsData, 'value'>> }) => (
   <Paper elevation={3} sx={{ p: 2, boxShadow: '0 10px 20px rgba(0,0,0,0.19), 0 6px 6px rgba(0,0,0,0.23)' }}>
     <Typography variant="h6">{node.id}</Typography>
     <Typography variant="body1">{`Count : ${node.value}`}</Typography>
@@ -29,6 +17,21 @@ const CustomTooltip = ({ node }: { node: ComputedNode<Data> }) => (
 
 const DashBoardPIIAnalyticsWidget: React.FC = () => {
   const theme = useTheme();
+  const [data, setData] = useState<TreemapData>({ name: 'PII Types', children: [] });
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const analyticsData = await getPiiAnalyticsData();
+        setData({ name: 'PII Types', children: analyticsData });
+      } catch (error) {
+        console.error('Failed to fetch PII analytics data:', error);
+      }
+    };
+
+    fetchData();
+  }, []);
+
   const total = data.children.reduce((acc, child) => acc + child.value, 0);
 
   return (
