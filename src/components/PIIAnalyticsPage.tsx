@@ -17,8 +17,10 @@ const PIIAnalyticsPage: React.FC = () => {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [source, setSource] = useState('');
+  const [piiTypes, setPiiTypes] = useState<string[]>([]);
 
   const sources = useMemo(() => [...new Set(piiLogs.map(log => log.source_app))], []);
+  const allPiiTypes = useMemo(() => [...new Set(piiLogs.map(log => log.pii_type))], []);
 
   const filteredLogs = useMemo(() => {
     return piiLogs.filter(log => {
@@ -29,10 +31,11 @@ const PIIAnalyticsPage: React.FC = () => {
       if (start && logDate < start) return false;
       if (end && logDate > end) return false;
       if (source && log.source_app !== source) return false;
+      if (piiTypes.length > 0 && !piiTypes.includes(log.pii_type)) return false;
 
       return true;
     });
-  }, [startDate, endDate, source]);
+  }, [startDate, endDate, source, piiTypes]);
 
   const chartData = useMemo(() => {
     const counts = filteredLogs.reduce((acc, log) => {
@@ -48,28 +51,31 @@ const PIIAnalyticsPage: React.FC = () => {
 
   return (
     <Box sx={{ p: 3 }}>
-      <Typography variant="h4" gutterBottom>
+      <Typography variant="h4" gutterBottom sx={{ textAlign: 'center' }}>
         PII Analytics
       </Typography>
       
       <SummaryCards totalDetections={totalDetections} piiCategories={piiCategories} />
 
-      <Paper sx={{ p: 2, height: 400, mb: 3 }}>
-        <Typography variant="h6" gutterBottom>
-          PII Detections by Category
-        </Typography>
-        <Charts data={chartData} />
-      </Paper>
-
       <LogFilters
         startDate={startDate}
         endDate={endDate}
         source={source}
+        piiTypes={piiTypes}
         sources={sources}
+        allPiiTypes={allPiiTypes}
         onStartDateChange={setStartDate}
         onEndDateChange={setEndDate}
         onSourceChange={setSource}
+        onPiiTypesChange={setPiiTypes}
       />
+
+      <Paper sx={{ p: 2, height: 400, mb: 3 }}>
+        <Typography variant="h6" gutterBottom sx={{ textAlign: 'center' }}>
+          PII Detections by Category
+        </Typography>
+        <Charts data={chartData} />
+      </Paper>
 
       <DetailsTable data={chartData} />
     </Box>

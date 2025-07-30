@@ -18,7 +18,7 @@ interface DetailsTableProps {
 const DetailsTable: React.FC<DetailsTableProps> = ({ data }) => (
   <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
     <Paper sx={{ p: 2, flex: 1, display: 'flex', flexDirection: 'column' }}>
-      <Typography variant="h6" gutterBottom>
+      <Typography variant="h6" gutterBottom sx={{ textAlign: 'center' }}>
         Detection Details
       </Typography>
       <TableContainer sx={{ flex: 1 }}>
