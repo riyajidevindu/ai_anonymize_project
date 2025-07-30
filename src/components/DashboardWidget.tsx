@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Box, Paper, Typography } from '@mui/material';
-import PIIAnalyticsWidget from './Dashboard/PIIAnalyticsWidget';
+import DashBoardPIIAnalyticsWidget from './Dashboard/DashBoardPIIAnalyticsWidget';
 import DetectionLogsWidget from './Dashboard/DetectionLogsWidget';
 import AppComparisionWidget from './Dashboard/AppComparisionWidget';
 
@@ -59,7 +59,7 @@ const DashboardWidget: React.FC<DashboardWidgetProps> = ({ user }) => {
             onMouseEnter={() => setFocused('pii')}
           >
             <Paper sx={{ p: 2, width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
-              <PIIAnalyticsWidget />
+              <DashBoardPIIAnalyticsWidget />
             </Paper>
           </Box>
           <Box
