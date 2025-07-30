@@ -29,7 +29,7 @@ const AvoidanceStrategiesPage: React.FC = () => {
   }, []);
 
   const sources = useMemo(() => [...new Set(logs.map(log => log.source_app))], [logs]);
-  const allPiiTypes = useMemo(() => [...new Set(logs.flatMap(log => log.pii_types))], [logs]);
+  const allPiiTypes = useMemo(() => [...new Set(logs.flatMap(log => log.pii_entities.map(e => e.entity_type)))], [logs]);
 
   const filteredLogs = useMemo(() => {
     return logs.filter(log => {
@@ -44,7 +44,7 @@ const AvoidanceStrategiesPage: React.FC = () => {
         const acceptedStatus = log.user_accepted ? 'Accepted' : 'Rejected';
         if (acceptedStatus !== status) return false;
       }
-      if (piiTypes.length > 0 && !piiTypes.some(pt => log.pii_types.includes(pt))) return false;
+      if (piiTypes.length > 0 && !piiTypes.some(pt => log.pii_entities.some(e => e.entity_type === pt))) return false;
 
       return true;
     });

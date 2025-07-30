@@ -40,7 +40,7 @@ const DetectionLogsWidget: React.FC = () => {
                 <TableCell>{row.created_at}</TableCell>
                 <TableCell>{row.user_inputs}</TableCell>
                 <TableCell>{row.anonymized_inputs || ''}</TableCell>
-                <TableCell>{row.pii_types.join(', ')}</TableCell>
+                <TableCell>{row.pii_entities.map(e => e.entity_type).join(', ')}</TableCell>
                 <TableCell>{row.source_app}</TableCell>
               </TableRow>
             ))}

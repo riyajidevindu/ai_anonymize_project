@@ -303,7 +303,7 @@ async fn get_avoidance_logs(state: State<'_, AppState>) -> Result<Vec<models::Us
             Ok(entities) => entities,
             Err(e) => return Err(format!("Failed to fetch PII entities: {}", e)),
         };
-        prompt.pii_types = pii_entities.into_iter().map(|e| e.entity_type).collect();
+        prompt.pii_entities = pii_entities;
     }
 
     Ok(prompts)

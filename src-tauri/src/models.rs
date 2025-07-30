@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Serialize, Deserialize, sqlx::FromRow)]
+#[derive(Debug, Serialize, Deserialize, sqlx::FromRow, Clone)]
 pub struct PiiEntity {
     pub id: i64,
     pub user_prompt_id: i64,
@@ -22,7 +22,7 @@ pub struct UserPrompt {
     pub created_at: String,
     #[serde(default)]
     #[sqlx(skip)]
-    pub pii_types: Vec<String>,
+    pub pii_entities: Vec<PiiEntity>,
 }
 
 #[derive(Debug, Serialize, Deserialize, sqlx::FromRow)]
