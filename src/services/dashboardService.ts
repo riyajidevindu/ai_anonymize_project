@@ -26,9 +26,9 @@ export const getDashboardStats = async (): Promise<DashboardStats> => {
     }
 };
 
-export const getPiiAnalyticsData = async (): Promise<PiiAnalyticsData[]> => {
+export const getPiiAnalyticsData = async (sources: string[] = []): Promise<PiiAnalyticsData[]> => {
     try {
-        const data = await invoke<PiiAnalyticsData[]>('get_pii_analytics_data');
+        const data = await invoke<PiiAnalyticsData[]>('get_pii_analytics_data', { sources });
         return data;
     } catch (error) {
         console.error('Error fetching PII analytics data:', error);
