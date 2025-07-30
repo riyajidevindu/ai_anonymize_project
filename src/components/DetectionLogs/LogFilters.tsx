@@ -33,7 +33,7 @@ const LogFilters: React.FC<LogFiltersProps> = ({
   <Paper sx={{ p: 2, mb: 3, boxShadow: 3 }}>
     <Box
       display="grid"
-      gridTemplateColumns={{ xs: '1fr', sm: '1fr 1fr', md: 'repeat(5, 1fr)' }}
+      gridTemplateColumns={{ xs: '1fr', sm: '1fr 1fr', md: onStatusChange ? 'repeat(5, 1fr)' : 'repeat(4, 1fr)' }}
       gap={2}
     >
       <TextField
