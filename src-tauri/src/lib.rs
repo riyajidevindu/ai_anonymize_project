@@ -286,13 +286,27 @@ async fn test_db_connection(state: State<'_, AppState>) -> Result<String, String
 #[tauri::command]
 async fn get_avoidance_logs(state: State<'_, AppState>) -> Result<Vec<models::UserPrompt>, String> {
     let pool = state.db.lock().await;
-    match sqlx::query_as::<_, models::UserPrompt>("SELECT * FROM user_prompts ORDER BY created_at DESC")
+    let mut prompts = match sqlx::query_as::<_, models::UserPrompt>("SELECT * FROM user_prompts ORDER BY created_at DESC")
         .fetch_all(&*pool)
         .await
     {
-        Ok(logs) => Ok(logs),
-        Err(e) => Err(format!("Failed to fetch avoidance logs: {}", e)),
+        Ok(logs) => logs,
+        Err(e) => return Err(format!("Failed to fetch avoidance logs: {}", e)),
+    };
+
+    for prompt in &mut prompts {
+        let pii_entities = match sqlx::query_as::<_, models::PiiEntity>("SELECT * FROM pii_entities WHERE user_prompt_id = ?")
+            .bind(prompt.id)
+            .fetch_all(&*pool)
+            .await
+        {
+            Ok(entities) => entities,
+            Err(e) => return Err(format!("Failed to fetch PII entities: {}", e)),
+        };
+        prompt.pii_types = pii_entities.into_iter().map(|e| e.entity_type).collect();
     }
+
+    Ok(prompts)
 }
 
 #[tauri::command]

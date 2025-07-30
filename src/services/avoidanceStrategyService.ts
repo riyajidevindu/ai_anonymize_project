@@ -10,6 +10,7 @@ export interface UserPrompt {
     device_info?: string;
     user_accepted: boolean;
     created_at: string;
+    pii_types: string[];
 }
 
 export const getAvoidanceLogs = async (): Promise<UserPrompt[]> => {

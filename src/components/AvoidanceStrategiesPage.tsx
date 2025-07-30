@@ -11,7 +11,7 @@ const AvoidanceStrategiesPage: React.FC = () => {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [source, setSource] = useState('');
-  const [piiType, setPiiType] = useState('');
+  const [piiTypes, setPiiTypes] = useState<string[]>([]);
   const [status, setStatus] = useState('');
   const [viewMode, setViewMode] = useState('list');
 
@@ -29,6 +29,7 @@ const AvoidanceStrategiesPage: React.FC = () => {
   }, []);
 
   const sources = useMemo(() => [...new Set(logs.map(log => log.source_app))], [logs]);
+  const allPiiTypes = useMemo(() => [...new Set(logs.flatMap(log => log.pii_types))], [logs]);
 
   const filteredLogs = useMemo(() => {
     return logs.filter(log => {
@@ -43,10 +44,11 @@ const AvoidanceStrategiesPage: React.FC = () => {
         const acceptedStatus = log.user_accepted ? 'Accepted' : 'Rejected';
         if (acceptedStatus !== status) return false;
       }
+      if (piiTypes.length > 0 && !piiTypes.some(pt => log.pii_types.includes(pt))) return false;
 
       return true;
     });
-  }, [logs, startDate, endDate, source, status]);
+  }, [logs, startDate, endDate, source, status, piiTypes]);
 
   const acceptedCount = useMemo(() => filteredLogs.filter(log => log.user_accepted).length, [filteredLogs]);
   const rejectedCount = useMemo(() => filteredLogs.filter(log => !log.user_accepted).length, [filteredLogs]);
@@ -81,13 +83,14 @@ const AvoidanceStrategiesPage: React.FC = () => {
         startDate={startDate}
         endDate={endDate}
         source={source}
-        piiType={piiType}
+        piiTypes={piiTypes}
         status={status}
         sources={sources}
+        allPiiTypes={allPiiTypes}
         onStartDateChange={setStartDate}
         onEndDateChange={setEndDate}
         onSourceChange={setSource}
-        onPiiTypeChange={setPiiType}
+        onPiiTypesChange={setPiiTypes}
         onStatusChange={setStatus}
       />
 

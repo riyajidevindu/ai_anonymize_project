@@ -1,17 +1,18 @@
 import React from 'react';
-import { Box, Paper, TextField, Select, MenuItem, InputLabel, FormControl } from '@mui/material';
+import { Box, Paper, TextField, Select, MenuItem, InputLabel, FormControl, Checkbox, ListItemText } from '@mui/material';
 
 interface LogFiltersProps {
   startDate: string;
   endDate: string;
   source: string;
-  piiType: string;
+  piiTypes: string[];
   status?: string; // Optional status filter
   sources: string[];
+  allPiiTypes: string[];
   onStartDateChange: (date: string) => void;
   onEndDateChange: (date: string) => void;
   onSourceChange: (source: string) => void;
-  onPiiTypeChange: (piiType: string) => void;
+  onPiiTypesChange: (piiTypes: string[]) => void;
   onStatusChange?: (status: string) => void; // Optional status change handler
 }
 
@@ -19,13 +20,14 @@ const LogFilters: React.FC<LogFiltersProps> = ({
   startDate,
   endDate,
   source,
-  piiType,
+  piiTypes,
   status,
   sources,
+  allPiiTypes,
   onStartDateChange,
   onEndDateChange,
   onSourceChange,
-  onPiiTypeChange,
+  onPiiTypesChange,
   onStatusChange,
 }) => (
   <Paper sx={{ p: 2, mb: 3, boxShadow: 3 }}>
@@ -61,12 +63,23 @@ const LogFilters: React.FC<LogFiltersProps> = ({
           {sources.map(s => <MenuItem key={s} value={s}>{s}</MenuItem>)}
         </Select>
       </FormControl>
-      <TextField
-        label="PII Type"
-        fullWidth
-        value={piiType}
-        onChange={(e) => onPiiTypeChange(e.target.value)}
-      />
+      <FormControl fullWidth>
+        <InputLabel>PII Types</InputLabel>
+        <Select
+          multiple
+          value={piiTypes}
+          label="PII Types"
+          onChange={(e) => onPiiTypesChange(e.target.value as string[])}
+          renderValue={(selected) => (selected as string[]).join(', ')}
+        >
+          {allPiiTypes.map(pt => (
+            <MenuItem key={pt} value={pt}>
+              <Checkbox checked={piiTypes.indexOf(pt) > -1} />
+              <ListItemText primary={pt} />
+            </MenuItem>
+          ))}
+        </Select>
+      </FormControl>
       {onStatusChange && (
         <FormControl fullWidth>
           <InputLabel>Status</InputLabel>
