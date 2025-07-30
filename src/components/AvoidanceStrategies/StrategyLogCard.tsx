@@ -1,15 +1,6 @@
 import React from 'react';
 import { Typography, Box, Paper, Card, CardContent } from '@mui/material';
-
-// Define a reusable type for a single log entry
-export type StrategyLog = {
-  id: number;
-  dateTime: string;
-  user_inputs: string;
-  anonymized_inputs: string;
-  source_app: string;
-  user_accepted: number; // 0 for rejected, 1 for accepted
-};
+import { UserPrompt as StrategyLog } from '../../services/avoidanceStrategyService';
 
 const StrategyLogCard: React.FC<{ log: StrategyLog }> = ({ log }) => (
   <Box>
@@ -25,10 +16,10 @@ const StrategyLogCard: React.FC<{ log: StrategyLog }> = ({ log }) => (
       <CardContent>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Typography variant="caption" color="text.secondary">
-            {log.dateTime} - {log.source_app}
+            {log.created_at} - {log.source_app}
           </Typography>
-          <Typography variant="body2" color={log.user_accepted === 1 ? 'success.main' : 'error.main'}>
-            {log.user_accepted === 1 ? 'Accepted' : 'Rejected'}
+          <Typography variant="body2" color={log.user_accepted ? 'success.main' : 'error.main'}>
+            {log.user_accepted ? 'Accepted' : 'Rejected'}
           </Typography>
         </Box>
         <Box mt={2}>
@@ -40,7 +31,7 @@ const StrategyLogCard: React.FC<{ log: StrategyLog }> = ({ log }) => (
         <Box mt={2}>
           <Typography variant="subtitle1" gutterBottom>Anonymized Prompt</Typography>
           <Paper variant="outlined" sx={{ p: 1, backgroundColor: 'action.hover' }}>
-            <Typography variant="body2" color="success.main">{log.anonymized_inputs}</Typography>
+            <Typography variant="body2" color="success.main">{log.anonymized_inputs || ''}</Typography>
           </Paper>
         </Box>
       </CardContent>

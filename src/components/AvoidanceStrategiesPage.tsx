@@ -1,46 +1,13 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Typography, Box, ToggleButtonGroup, ToggleButton } from '@mui/material';
 import AcceptanceAnalytics from './AvoidanceStrategies/AcceptanceAnalytics';
-import StrategyLogCard, { StrategyLog } from './AvoidanceStrategies/StrategyLogCard';
+import StrategyLogCard from './AvoidanceStrategies/StrategyLogCard';
 import StrategyLogsTableView from './AvoidanceStrategies/StrategyLogsTableView';
 import LogFilters from './DetectionLogs/LogFilters'; // Reusing the filters
-
-const strategyLogs: StrategyLog[] = [
-  {
-    id: 1,
-    dateTime: '2023-10-28 10:30:00',
-    user_inputs: 'Hi, my name is John Doe and my email is john.doe@example.com. Please send me the report.',
-    anonymized_inputs: 'Hi, my name is [PERSON] and my email is [EMAIL]. Please send me the report.',
-    source_app: 'WebApp1',
-    user_accepted: 1,
-  },
-  {
-    id: 2,
-    dateTime: '2023-10-28 11:15:00',
-    user_inputs: 'Please call me at 555-123-4567 to discuss the invoice.',
-    anonymized_inputs: 'Please call me at [PHONE] to discuss the invoice.',
-    source_app: 'MobileApp1',
-    user_accepted: 0,
-  },
-  {
-    id: 3,
-    dateTime: '2023-10-29 12:00:00',
-    user_inputs: 'My shipping address is 123 Main St, Anytown, USA.',
-    anonymized_inputs: 'My shipping address is [ADDRESS].',
-    source_app: 'DesktopApp1',
-    user_accepted: 1,
-  },
-  {
-    id: 4,
-    dateTime: '2023-10-29 14:20:00',
-    user_inputs: 'User session from IP 192.168.1.1.',
-    anonymized_inputs: 'User session from IP [IP_ADDRESS].',
-    source_app: 'WebApp2',
-    user_accepted: 1,
-  },
-];
+import { getAvoidanceLogs, UserPrompt as StrategyLog } from '../services/avoidanceStrategyService';
 
 const AvoidanceStrategiesPage: React.FC = () => {
+  const [logs, setLogs] = useState<StrategyLog[]>([]);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [source, setSource] = useState('');
@@ -48,11 +15,24 @@ const AvoidanceStrategiesPage: React.FC = () => {
   const [status, setStatus] = useState('');
   const [viewMode, setViewMode] = useState('list');
 
-  const sources = useMemo(() => [...new Set(strategyLogs.map(log => log.source_app))], []);
+  useEffect(() => {
+    const fetchLogs = async () => {
+      try {
+        const fetchedLogs = await getAvoidanceLogs();
+        setLogs(fetchedLogs);
+      } catch (error) {
+        console.error("Failed to fetch avoidance logs", error);
+      }
+    };
+
+    fetchLogs();
+  }, []);
+
+  const sources = useMemo(() => [...new Set(logs.map(log => log.source_app))], [logs]);
 
   const filteredLogs = useMemo(() => {
-    return strategyLogs.filter(log => {
-      const logDate = new Date(log.dateTime.split(' ')[0]);
+    return logs.filter(log => {
+      const logDate = new Date(log.created_at.split(' ')[0]);
       const start = startDate ? new Date(startDate) : null;
       const end = endDate ? new Date(endDate) : null;
 
@@ -63,10 +43,10 @@ const AvoidanceStrategiesPage: React.FC = () => {
 
       return true;
     });
-  }, [startDate, endDate, source, status]);
+  }, [logs, startDate, endDate, source, status]);
 
-  const acceptedCount = useMemo(() => filteredLogs.filter(log => log.user_accepted === 1).length, [filteredLogs]);
-  const rejectedCount = useMemo(() => filteredLogs.filter(log => log.user_accepted === 0).length, [filteredLogs]);
+  const acceptedCount = useMemo(() => filteredLogs.filter(log => log.user_accepted).length, [filteredLogs]);
+  const rejectedCount = useMemo(() => filteredLogs.filter(log => !log.user_accepted).length, [filteredLogs]);
 
   const handleViewChange = (event: React.MouseEvent<HTMLElement>, newView: string | null) => {
     if (newView !== null) {

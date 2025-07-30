@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box, Paper, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
-import { StrategyLog } from './StrategyLogCard'; // Import the shared Log type
+import { UserPrompt as StrategyLog } from '../../services/avoidanceStrategyService';
 
 const StrategyLogsTableView: React.FC<{ logs: StrategyLog[] }> = ({ logs }) => (
   <Paper sx={{ width: '100%', overflow: 'hidden' }}>
@@ -18,15 +18,15 @@ const StrategyLogsTableView: React.FC<{ logs: StrategyLog[] }> = ({ logs }) => (
         <TableBody>
           {logs.map((log) => (
             <TableRow hover key={log.id}>
-              <TableCell>{log.dateTime}</TableCell>
+              <TableCell>{log.created_at}</TableCell>
               <TableCell>{log.source_app}</TableCell>
               <TableCell>
-                <Typography variant="body2" color={log.user_accepted === 1 ? 'success.main' : 'error.main'}>
-                  {log.user_accepted === 1 ? 'Accepted' : 'Rejected'}
+                <Typography variant="body2" color={log.user_accepted ? 'success.main' : 'error.main'}>
+                  {log.user_accepted ? 'Accepted' : 'Rejected'}
                 </Typography>
               </TableCell>
               <TableCell>{log.user_inputs}</TableCell>
-              <TableCell>{log.anonymized_inputs}</TableCell>
+              <TableCell>{log.anonymized_inputs || ''}</TableCell>
             </TableRow>
           ))}
         </TableBody>

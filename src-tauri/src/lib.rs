@@ -18,6 +18,7 @@ use tokio::sync::Mutex;
 use std:: collections::HashMap;
 
 mod pii_service;
+mod models;
 
 // Add this at the top after imports
 const TRAY_ICON_BYTES: &[u8] = include_bytes!("../icons/logo.png");
@@ -283,6 +284,18 @@ async fn test_db_connection(state: State<'_, AppState>) -> Result<String, String
 }
 
 #[tauri::command]
+async fn get_avoidance_logs(state: State<'_, AppState>) -> Result<Vec<models::UserPrompt>, String> {
+    let pool = state.db.lock().await;
+    match sqlx::query_as::<_, models::UserPrompt>("SELECT * FROM user_prompts ORDER BY created_at DESC")
+        .fetch_all(&*pool)
+        .await
+    {
+        Ok(logs) => Ok(logs),
+        Err(e) => Err(format!("Failed to fetch avoidance logs: {}", e)),
+    }
+}
+
+#[tauri::command]
 async fn register(username: &str, email: &str, password: &str, state: State<'_, AppState>) -> Result<String, String> {
     let pool = state.db.lock().await;
     let hashed_password = hash(password, DEFAULT_COST).map_err(|e| format!("Failed to hash password: {}", e))?;
@@ -406,7 +419,8 @@ pub fn run() {
             logout,
             handle_pii_detection,
             start_browser_monitoring,
-            analyze_text_for_pii
+            analyze_text_for_pii,
+            get_avoidance_logs
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
