@@ -60,7 +60,7 @@ const AppComparisionWidget: React.FC = () => {
               <Cell key={`cell-${entry.name}`} fill={stringToColor(entry.name)} />
             ))}
           </Pie>
-          <Tooltip content={<CustomTooltip />} />
+          <Tooltip content={<CustomTooltip />} wrapperStyle={{ zIndex: 1000 }} />
         </PieChart>
       </ResponsiveContainer>
       <Box
@@ -70,6 +70,7 @@ const AppComparisionWidget: React.FC = () => {
           left: '50%',
           transform: 'translate(-50%, -50%)',
           textAlign: 'center',
+          pointerEvents: 'none', // Make the title click-through
         }}
       >
         <Typography variant="h6" component="h2" color="primary">
