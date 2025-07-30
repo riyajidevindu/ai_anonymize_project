@@ -39,7 +39,10 @@ const AvoidanceStrategiesPage: React.FC = () => {
       if (start && logDate < start) return false;
       if (end && logDate > end) return false;
       if (source && log.source_app !== source) return false;
-      if (status && log.user_accepted.toString() !== status) return false;
+      if (status) {
+        const acceptedStatus = log.user_accepted ? 'Accepted' : 'Rejected';
+        if (acceptedStatus !== status) return false;
+      }
 
       return true;
     });

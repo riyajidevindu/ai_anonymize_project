@@ -76,8 +76,8 @@ const LogFilters: React.FC<LogFiltersProps> = ({
             onChange={(e) => onStatusChange(e.target.value)}
           >
             <MenuItem value=""><em>All</em></MenuItem>
-            <MenuItem value="1">Accepted</MenuItem>
-            <MenuItem value="0">Rejected</MenuItem>
+            <MenuItem value="Accepted">Accepted</MenuItem>
+            <MenuItem value="Rejected">Rejected</MenuItem>
           </Select>
         </FormControl>
       )}
