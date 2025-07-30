@@ -6,11 +6,13 @@ interface LogFiltersProps {
   endDate: string;
   source: string;
   piiType: string;
+  status?: string; // Optional status filter
   sources: string[];
   onStartDateChange: (date: string) => void;
   onEndDateChange: (date: string) => void;
   onSourceChange: (source: string) => void;
   onPiiTypeChange: (piiType: string) => void;
+  onStatusChange?: (status: string) => void; // Optional status change handler
 }
 
 const LogFilters: React.FC<LogFiltersProps> = ({
@@ -18,16 +20,18 @@ const LogFilters: React.FC<LogFiltersProps> = ({
   endDate,
   source,
   piiType,
+  status,
   sources,
   onStartDateChange,
   onEndDateChange,
   onSourceChange,
   onPiiTypeChange,
+  onStatusChange,
 }) => (
   <Paper sx={{ p: 2, mb: 3, boxShadow: 3 }}>
     <Box
       display="grid"
-      gridTemplateColumns={{ xs: '1fr', sm: '1fr 1fr', md: '1fr 1fr 1fr 1fr' }}
+      gridTemplateColumns={{ xs: '1fr', sm: '1fr 1fr', md: 'repeat(5, 1fr)' }}
       gap={2}
     >
       <TextField
@@ -63,6 +67,20 @@ const LogFilters: React.FC<LogFiltersProps> = ({
         value={piiType}
         onChange={(e) => onPiiTypeChange(e.target.value)}
       />
+      {onStatusChange && (
+        <FormControl fullWidth>
+          <InputLabel>Status</InputLabel>
+          <Select
+            value={status}
+            label="Status"
+            onChange={(e) => onStatusChange(e.target.value)}
+          >
+            <MenuItem value=""><em>All</em></MenuItem>
+            <MenuItem value="1">Accepted</MenuItem>
+            <MenuItem value="0">Rejected</MenuItem>
+          </Select>
+        </FormControl>
+      )}
     </Box>
   </Paper>
 );

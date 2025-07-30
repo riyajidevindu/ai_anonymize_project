@@ -3,7 +3,7 @@ import { Box, Button, Typography } from '@mui/material';
 
 import DashboardWidget from './DashboardWidget.tsx';
 import DetectionLogsPage from './DetectionLogsPage';
-import AvoidanceStrategiesWidget from './AvoidanceStrategiesWidget';
+import AvoidanceStrategiesPage from './AvoidanceStrategiesPage';
 import PIIAnalyticsWidget from './Dashboard/PIIAnalyticsWidget';
 import AppComparisionWidget from './Dashboard/AppComparisionWidget';
 import PercentagesMetricsWidget from './PercentagesWidget';
@@ -66,7 +66,7 @@ const AppPageContent: React.FC<AppPageContentProps> = ({ user, onLogout }) => {
     '/': DashboardWidget,
     '/dashboard': DashboardWidget,
     '/detection-logs': DetectionLogsPage,
-    '/avoidance-strategies': AvoidanceStrategiesWidget,
+    '/avoidance-strategies': AvoidanceStrategiesPage,
     '/pii-analytics': PIIAnalyticsWidget,
     '/reports': ReportsWidget,
     '/reports/pii-data': ReportsWidget,
