@@ -5,9 +5,10 @@ import { AppProvider } from '@toolpad/core/AppProvider';
 import { DashboardLayout } from '@toolpad/core/DashboardLayout';
 import appTheme from './theme';
 import { NAVIGATION } from './navigation';
-import AppPageContent from './components/AppPageContent'; 
+import AppPageContent from './components/AppPageContent';
 import LoginForm from './components/Auth/LoginWidget';
 import RegisterForm from './components/Auth/RegisterWidget';
+import ErrorBoundary from './components/ErrorBoundary';
 import { invoke } from "@tauri-apps/api/core";
 
 interface User {
@@ -136,7 +137,9 @@ const handleLoginSuccess = async (username: string, password: string) => {
             }}
           >
             <DashboardLayout>
-              <AppPageContent user={user} onLogout={handleLogout} />
+              <ErrorBoundary>
+                <AppPageContent user={user} onLogout={handleLogout} />
+              </ErrorBoundary>
             </DashboardLayout>
           </AppProvider>
         )}
