@@ -3,13 +3,15 @@ import React, { useEffect, useState } from "react";
 import { ThemeProvider } from '@mui/material/styles';
 import { AppProvider } from '@toolpad/core/AppProvider';
 import { DashboardLayout } from '@toolpad/core/DashboardLayout';
-import appTheme from './theme';
+import { lightTheme, darkTheme } from './theme';
+import { CssBaseline, useMediaQuery } from '@mui/material';
 import { NAVIGATION } from './navigation';
 import AppPageContent from './components/AppPageContent';
 import LoginForm from './components/Auth/LoginWidget';
 import RegisterForm from './components/Auth/RegisterWidget';
 import ErrorBoundary from './components/ErrorBoundary';
 import { invoke } from "@tauri-apps/api/core";
+import './LoadingScreen.css';
 
 interface User {
   id: number;
@@ -23,10 +25,17 @@ export default function SafeTriggerApp() {
   const [sessionToken, setSessionToken] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [fadeOut, setFadeOut] = useState(false);
+  const prefersDarkMode = useMediaQuery('(prefers-color-scheme: dark)');
+  const theme = React.useMemo(
+    () => (prefersDarkMode ? darkTheme : lightTheme),
+    [prefersDarkMode],
+  );
 
 //Check for the exixiting session on app load
 useEffect(() => {
     const checkExistingSession = async () => {
+      const startTime = Date.now();
       // Check if a session token exists in localStorage
     const storedToken = localStorage.getItem('sessionToken');
     if (storedToken) {
@@ -44,7 +53,19 @@ useEffect(() => {
         setIsAuthenticated(false);
             }
       }
-      setLoading(false);
+      const elapsedTime = Date.now() - startTime;
+      const remainingTime = 1500 - elapsedTime;
+
+      const hideLoadingScreen = () => {
+        setFadeOut(true);
+        setTimeout(() => setLoading(false), 500); // Wait for fade-out animation to complete
+      };
+
+      if (remainingTime > 0) {
+        setTimeout(hideLoadingScreen, remainingTime);
+      } else {
+        hideLoadingScreen();
+      }
     };
 
     checkExistingSession();
@@ -95,18 +116,13 @@ const handleLoginSuccess = async (username: string, password: string) => {
    // Show loading spinner while checking session
   if (loading) {
     return (
-      <ThemeProvider theme={appTheme}>
-        <div style={{ 
-          display: 'flex', 
-          justifyContent: 'center', 
-          alignItems: 'center', 
-          height: '100vh',
-          background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-          color: 'white'
-        }}>
-          <div>
-            <h2>🛡️ PII Data Monitor</h2>
-            <p>Loading...</p>
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
+        <div className={`loading-screen ${fadeOut ? 'fade-out' : ''}`}>
+          <div className="loading-content">
+            <img src="/images/logo.png" alt="Safe Trigger Logo" className="loading-logo" style={{ height: 160 }} />
+            <h2 style={{ fontSize: '2.5rem' }}>🛡️ Safe Trigger</h2>
+            <p style={{ fontSize: '1.5rem' }}>Loading...</p>
           </div>
         </div>
       </ThemeProvider>
@@ -114,7 +130,8 @@ const handleLoginSuccess = async (username: string, password: string) => {
   }
 
   return (
-    <ThemeProvider theme={appTheme}>
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
       <>
         {!isAuthenticated ? (
           showRegister ? (

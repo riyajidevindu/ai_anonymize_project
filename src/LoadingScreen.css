@@ -1,0 +1,65 @@
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes flip {
+  0% {
+    transform: perspective(120px) rotateY(0deg);
+  }
+  50% {
+    transform: perspective(120px) rotateY(180deg);
+  }
+  100% {
+    transform: perspective(120px) rotateY(360deg);
+  }
+}
+
+@keyframes gradient-animation {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.loading-screen {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  background: linear-gradient(-45deg, var(--loading-bg-1), var(--loading-bg-2), var(--loading-bg-3), var(--loading-bg-4));
+  background-size: 400% 400%;
+  color: var(--loading-text-color);
+  animation: fadeIn 1s ease-in-out, gradient-animation 15s ease infinite;
+}
+
+.loading-screen.fade-out {
+  animation: fadeOut 1s ease-in-out forwards;
+}
+
+.loading-content {
+  text-align: center;
+}
+
+.loading-logo {
+  animation: flip 2s infinite linear;
+  margin-bottom: 1rem;
+}

@@ -1,16 +1,47 @@
-const appTheme = createTheme({
+import { createTheme } from '@mui/material/styles';
+
+const lightTheme = createTheme({
   palette: {
-    mode: 'light', // or 'dark'
+    mode: 'light',
     primary: {
-      main: '#673ab7', // purple accent for PII/security
+      main: '#673ab7',
     },
   },
-  breakpoints: {
-    values: {
-      xs: 0, sm: 600, md: 900, lg: 1200, xl: 1536,
+  components: {
+    MuiCssBaseline: {
+      styleOverrides: {
+        body: {
+          '--loading-bg-1': '#e0c3fc',
+          '--loading-bg-2': '#8ec5fc',
+          '--loading-bg-3': '#e0c3fc',
+          '--loading-bg-4': '#8ec5fc',
+          '--loading-text-color': '#333',
+        },
+      },
     },
   },
 });
 
-export default appTheme;
-import { createTheme } from '@mui/material/styles';
+const darkTheme = createTheme({
+  palette: {
+    mode: 'dark',
+    primary: {
+      main: '#9575cd',
+    },
+  },
+  components: {
+    MuiCssBaseline: {
+      styleOverrides: {
+        body: {
+          '--loading-bg-1': '#232526',
+          '--loading-bg-2': '#414345',
+          '--loading-bg-3': '#232526',
+          '--loading-bg-4': '#414345',
+          '--loading-text-color': '#fff',
+        },
+      },
+    },
+  },
+});
+
+export { lightTheme, darkTheme };
