@@ -6,7 +6,6 @@ import DetectionLogsPage from './DetectionLogsPage';
 import AvoidanceStrategiesPage from './AvoidanceStrategiesPage';
 import PIIAnalyticsPage from './PIIAnalyticsPage';
 import AppComparisionWidget from './Dashboard/AppComparisionWidget';
-import PercentagesMetricsWidget from './PercentagesWidget';
 import ReportsWidget from './ReportWidget';
 import AccountSettingsWidget from './Settings/AccountSettingsWidget';
 import AppSettingsWidget from './Settings/AppSettingsWidget';
@@ -74,7 +73,6 @@ const AppPageContent: React.FC<AppPageContentProps> = ({ user, onLogout }) => {
     '/reports/logs': ReportsWidget,
     '/application-comparison': AppComparisionWidget,
     '/settings/app': AppSettingsWidget,
-    '/percentages': PercentagesMetricsWidget,
     '/settings/account': AccountSettingsWidget
   };
 
