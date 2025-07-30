@@ -51,6 +51,8 @@ cd PII_Data_Monitor_Desktop_Application
 
 npm install
 
+**Note for Existing Developers:** If you have pulled recent changes from GitHub, you should run `npm install` again to ensure you have all the latest packages.
+
 3. Install Material UI and Related Packages
 
 npm install @mui/material @mui/icons-material @emotion/react @emotion/styled
@@ -87,5 +89,3 @@ Database:
 SQLite is used on the backend for user/auth data. No extra DB server needed for local/desktop dev.
 
 Authentication:
-
-
