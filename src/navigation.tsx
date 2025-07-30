@@ -6,12 +6,13 @@ import { Navigation } from '@toolpad/core/AppProvider';
 
 
 export const NAVIGATION: Navigation = [
-  { kind: 'header', title: 'Main' },
   {
     segment: 'dashboard',
     title: 'Dashboard',
     icon: <Icons.Dashboard />,
   },
+  { kind: 'divider' },
+  { kind: 'header', title: 'Main' },
   {
     segment: 'detection-logs',
     title: 'Detection Logs',

@@ -4,7 +4,7 @@ import { Box, Button, Typography } from '@mui/material';
 import DashboardWidget from './DashboardWidget.tsx';
 import DetectionLogsPage from './DetectionLogsPage';
 import AvoidanceStrategiesPage from './AvoidanceStrategiesPage';
-import PIIAnalyticsWidget from './Dashboard/PIIAnalyticsWidget';
+import PIIAnalyticsWidget from './PIIAnalyticsWidget.tsx';
 import AppComparisionWidget from './Dashboard/AppComparisionWidget';
 import PercentagesMetricsWidget from './PercentagesWidget';
 import ReportsWidget from './ReportWidget';

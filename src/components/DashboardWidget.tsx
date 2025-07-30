@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Box, Paper, Typography } from '@mui/material';
-import PIIAnalyticsWidget from './Dashboard/PIIAnalyticsWidget';
+import DashBoardPIIAnalyticsWidget from './Dashboard/DashBoardPIIAnalyticsWidget';
 import DetectionLogsWidget from './Dashboard/DetectionLogsWidget';
 import AppComparisionWidget from './Dashboard/AppComparisionWidget';
+import StatsWidget from './Dashboard/StatsWidget';
 
 interface DashboardWidgetProps {
   user: {
@@ -46,6 +47,7 @@ const DashboardWidget: React.FC<DashboardWidgetProps> = ({ user }) => {
           Welcome back, {user.username}!
         </Typography>
       )}
+      <StatsWidget />
       <Box 
         display="flex" 
         flexDirection="column" 
@@ -53,17 +55,17 @@ const DashboardWidget: React.FC<DashboardWidgetProps> = ({ user }) => {
         flexGrow={1} 
         onMouseLeave={() => setFocused(null)}
       >
-        <Box display="flex" flexDirection="row" gap={3} sx={{ flexGrow: 1, minHeight: 0 }}>
+        <Box display="flex" flexDirection="row" gap={3} sx={{ flexGrow: 4, minHeight: 0 }}>
           <Box
-            sx={getStyle('pii', 2)}
+            sx={getStyle('pii', 1)}
             onMouseEnter={() => setFocused('pii')}
           >
             <Paper sx={{ p: 2, width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
-              <PIIAnalyticsWidget />
+              <DashBoardPIIAnalyticsWidget />
             </Paper>
           </Box>
           <Box
-            sx={getStyle('comparison', 1)}
+            sx={getStyle('comparison', 2)}
             onMouseEnter={() => setFocused('comparison')}
           >
             <Paper sx={{ p: 2, width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
