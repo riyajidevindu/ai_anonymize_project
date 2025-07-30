@@ -3,6 +3,7 @@ import { Box, Paper, Typography } from '@mui/material';
 import DashBoardPIIAnalyticsWidget from './Dashboard/DashBoardPIIAnalyticsWidget';
 import DetectionLogsWidget from './Dashboard/DetectionLogsWidget';
 import AppComparisionWidget from './Dashboard/AppComparisionWidget';
+import StatsWidget from './Dashboard/StatsWidget';
 
 interface DashboardWidgetProps {
   user: {
@@ -46,6 +47,7 @@ const DashboardWidget: React.FC<DashboardWidgetProps> = ({ user }) => {
           Welcome back, {user.username}!
         </Typography>
       )}
+      <StatsWidget />
       <Box 
         display="flex" 
         flexDirection="column" 
