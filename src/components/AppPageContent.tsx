@@ -5,10 +5,10 @@ import DashboardWidget from './DashboardWidget.tsx';
 import DetectionLogsPage from './DetectionLogsPage';
 import AvoidanceStrategiesPage from './AvoidanceStrategiesPage';
 import PIIAnalyticsPage from './PIIAnalyticsPage';
-import AppComparisionWidget from './Dashboard/AppComparisionWidget';
 import ReportsWidget from './ReportWidget';
 import AccountSettingsWidget from './Settings/AccountSettingsWidget';
 import AppSettingsWidget from './Settings/AppSettingsWidget';
+import AppComparisionPage from './AppComparisionPage.tsx';
 
 // User interface for session management
 interface User {
@@ -71,7 +71,7 @@ const AppPageContent: React.FC<AppPageContentProps> = ({ user, onLogout }) => {
     '/reports/pii-data': ReportsWidget,
     '/reports/app-wise': ReportsWidget,
     '/reports/logs': ReportsWidget,
-    '/application-comparison': AppComparisionWidget,
+    '/application-comparison': AppComparisionPage,
     '/settings/app': AppSettingsWidget,
     '/settings/account': AccountSettingsWidget
   };
