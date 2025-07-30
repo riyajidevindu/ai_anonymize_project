@@ -310,6 +310,40 @@ async fn get_avoidance_logs(state: State<'_, AppState>) -> Result<Vec<models::Us
 }
 
 #[tauri::command]
+async fn get_dashboard_stats(state: State<'_, AppState>) -> Result<models::DashboardStats, String> {
+    let pool = state.db.lock().await;
+    let stats = match sqlx::query_as::<_, models::DashboardStats>(
+        "SELECT \
+            COUNT(*) as total_prompts, \
+            SUM(CASE WHEN user_accepted = 1 THEN 1 ELSE 0 END) as accepted, \
+            SUM(CASE WHEN user_accepted = 0 THEN 1 ELSE 0 END) as rejected \
+         FROM user_prompts"
+    )
+    .fetch_one(&*pool)
+    .await
+    {
+        Ok(stats) => stats,
+        Err(e) => return Err(format!("Failed to fetch dashboard stats: {}", e)),
+    };
+    Ok(stats)
+}
+
+#[tauri::command]
+async fn get_pii_analytics_data(state: State<'_, AppState>) -> Result<Vec<models::PiiAnalyticsData>, String> {
+    let pool = state.db.lock().await;
+    let data = match sqlx::query_as::<_, models::PiiAnalyticsData>(
+        "SELECT entity_type as name, COUNT(*) as value FROM pii_entities GROUP BY entity_type"
+    )
+    .fetch_all(&*pool)
+    .await
+    {
+        Ok(data) => data,
+        Err(e) => return Err(format!("Failed to fetch PII analytics data: {}", e)),
+    };
+    Ok(data)
+}
+
+#[tauri::command]
 async fn get_detection_logs(state: State<'_, AppState>) -> Result<Vec<models::PiiDetectionLog>, String> {
     let pool = state.db.lock().await;
     match sqlx::query_as::<_, models::PiiDetectionLog>("SELECT * FROM pii_detections ORDER BY timestamp DESC")
@@ -447,7 +481,9 @@ pub fn run() {
             start_browser_monitoring,
             analyze_text_for_pii,
             get_avoidance_logs,
-            get_detection_logs
+            get_detection_logs,
+            get_dashboard_stats,
+            get_pii_analytics_data
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

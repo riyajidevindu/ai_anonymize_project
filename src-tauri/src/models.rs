@@ -34,3 +34,16 @@ pub struct PiiDetectionLog {
     pub timestamp: String,
     pub severity: String,
 }
+
+#[derive(Debug, Serialize, Deserialize, sqlx::FromRow)]
+pub struct DashboardStats {
+    pub total_prompts: i64,
+    pub accepted: i64,
+    pub rejected: i64,
+}
+
+#[derive(Debug, Serialize, Deserialize, sqlx::FromRow)]
+pub struct PiiAnalyticsData {
+    pub name: String,
+    pub value: i64,
+}

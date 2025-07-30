@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Typography, Box, Paper } from '@mui/material';
+import { getDashboardStats, DashboardStats } from '../../services/dashboardService';
 
 interface StatCardProps {
   title: string;
@@ -39,12 +40,24 @@ const StatCard: React.FC<StatCardProps> = ({ title, value, color }) => {
 };
 
 const StatsWidget: React.FC = () => {
-  // Dummy data - in a real app, this would come from props or an API
-  const stats = {
-    totalPrompts: 1234,
-    accepted: 450,
-    declined: 117,
-  };
+  const [stats, setStats] = useState<DashboardStats>({
+    total_prompts: 0,
+    accepted: 0,
+    rejected: 0,
+  });
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const fetchedStats = await getDashboardStats();
+        setStats(fetchedStats);
+      } catch (error) {
+        console.error("Failed to fetch dashboard stats", error);
+      }
+    };
+
+    fetchStats();
+  }, []);
 
   return (
     <Box sx={{ mb: 3 }}>
@@ -53,9 +66,9 @@ const StatsWidget: React.FC = () => {
         gridTemplateColumns={{ xs: '1fr', sm: '1fr 1fr 1fr' }}
         gap={3}
       >
-        <StatCard title="Total Prompts Detected" value={stats.totalPrompts} color="primary.main" />
+        <StatCard title="Total Prompts Detected" value={stats.total_prompts} color="primary.main" />
         <StatCard title="Accepted" value={stats.accepted} color="success.main" />
-        <StatCard title="Rejected" value={stats.declined} color="warning.main" />
+        <StatCard title="Rejected" value={stats.rejected} color="warning.main" />
       </Box>
     </Box>
   );

@@ -1,0 +1,32 @@
+import { invoke } from '@tauri-apps/api/core';
+
+export interface DashboardStats {
+    total_prompts: number;
+    accepted: number;
+    rejected: number;
+}
+
+export interface PiiAnalyticsData {
+    name: string;
+    value: number;
+}
+
+export const getDashboardStats = async (): Promise<DashboardStats> => {
+    try {
+        const stats = await invoke<DashboardStats>('get_dashboard_stats');
+        return stats;
+    } catch (error) {
+        console.error('Error fetching dashboard stats:', error);
+        throw error;
+    }
+};
+
+export const getPiiAnalyticsData = async (): Promise<PiiAnalyticsData[]> => {
+    try {
+        const data = await invoke<PiiAnalyticsData[]>('get_pii_analytics_data');
+        return data;
+    } catch (error) {
+        console.error('Error fetching PII analytics data:', error);
+        throw error;
+    }
+};
