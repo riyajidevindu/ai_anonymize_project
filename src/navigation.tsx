@@ -36,11 +36,6 @@ export const NAVIGATION: Navigation = [
     icon: <Icons.CompareArrows />,
   },
   {
-    segment: 'percentages',
-    title: 'Percentages & Metrics',
-    icon: <Icons.Percent />,
-  },
-  {
     segment: 'reports',
     title: 'Reports',
     icon: <Icons.Description />,
