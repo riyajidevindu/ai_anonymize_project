@@ -25,6 +25,11 @@ import { getPiiValuesByType } from '../../services/piiAnalyticsService';
 
 interface DetailsTableProps {
   data: { name: string; count: number }[];
+  filters: {
+    sources: string[];
+    startDate: string;
+    endDate: string;
+  };
 }
 
 const Transition = forwardRef(function Transition(
@@ -36,22 +41,18 @@ const Transition = forwardRef(function Transition(
   return <Slide direction="up" ref={ref} {...props} />;
 });
 
-const DetailsTableRow: React.FC<{ row: { name: string; count: number } }> = ({ row }) => {
+const DetailsTableRow: React.FC<{ row: { name: string; count: number }; filters: DetailsTableProps['filters'] }> = ({ row, filters }) => {
   const [open, setOpen] = useState(false);
   const [piiValues, setPiiValues] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
 
   const handleOpen = async () => {
-    // Prevent re-fetching if already open or has data
-    if (open || piiValues.length > 0) {
-      setOpen(true);
-      return;
-    }
+    if (open) return;
 
     setLoading(true);
     setOpen(true);
     try {
-      const values = await getPiiValuesByType(row.name);
+      const values = await getPiiValuesByType(row.name, filters.sources, filters.startDate, filters.endDate);
       setPiiValues(values);
     } catch (error) {
       console.error(`Failed to fetch values for ${row.name}`, error);
@@ -95,12 +96,12 @@ const DetailsTableRow: React.FC<{ row: { name: string; count: number } }> = ({ r
             {loading ? (
               <CircularProgress />
             ) : (
-              <List sx={{ width: '100%' }}>
+              <List sx={{ width: '100%', maxHeight: 300, overflow: 'auto' }}>
                 {piiValues.length > 0 ? piiValues.map((value, index) => (
                   <ListItem key={index} divider>
                     <ListItemText primary={value} />
                   </ListItem>
-                )) : <Typography>No values found.</Typography>}
+                )) : <Typography>No values found for the selected filters.</Typography>}
               </List>
             )}
           </Box>
@@ -114,7 +115,7 @@ const DetailsTableRow: React.FC<{ row: { name: string; count: number } }> = ({ r
 };
 
 
-const DetailsTable: React.FC<DetailsTableProps> = ({ data }) => (
+const DetailsTable: React.FC<DetailsTableProps> = ({ data, filters }) => (
   <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
     <Paper sx={{ p: 2, flex: 1, display: 'flex', flexDirection: 'column' }}>
       <Typography variant="h6" gutterBottom sx={{ textAlign: 'center' }}>
@@ -131,7 +132,7 @@ const DetailsTable: React.FC<DetailsTableProps> = ({ data }) => (
           </TableHead>
           <TableBody>
             {data.map((row) => (
-              <DetailsTableRow key={row.name} row={row} />
+              <DetailsTableRow key={row.name} row={row} filters={filters} />
             ))}
           </TableBody>
         </Table>

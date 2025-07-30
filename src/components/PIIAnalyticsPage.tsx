@@ -29,7 +29,7 @@ const PIIAnalyticsPage: React.FC = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const data = await getPiiAnalyticsData(selectedSources);
+        const data = await getPiiAnalyticsData(selectedSources, startDate, endDate);
         setAnalyticsData(data);
       } catch (error) {
         console.error('Failed to fetch PII analytics data:', error);
@@ -37,7 +37,7 @@ const PIIAnalyticsPage: React.FC = () => {
     };
 
     fetchData();
-  }, [selectedSources]);
+  }, [selectedSources, startDate, endDate]);
 
   const allPiiTypes = useMemo(() => [...new Set(analyticsData.map(data => data.name))], [analyticsData]);
 
@@ -78,7 +78,14 @@ const PIIAnalyticsPage: React.FC = () => {
         <Charts data={chartData} />
       </Paper>
 
-      <DetailsTable data={chartData} />
+      <DetailsTable
+        data={chartData}
+        filters={{
+          sources: selectedSources,
+          startDate,
+          endDate,
+        }}
+      />
     </Box>
   );
 };

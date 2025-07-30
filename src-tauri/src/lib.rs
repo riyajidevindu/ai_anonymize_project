@@ -331,6 +331,8 @@ async fn get_dashboard_stats(state: State<'_, AppState>) -> Result<models::Dashb
 #[tauri::command]
 async fn get_pii_analytics_data(
     sources: Vec<String>,
+    start_date: Option<String>,
+    end_date: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<Vec<models::PiiAnalyticsData>, String> {
     let pool = state.db.lock().await;
@@ -339,10 +341,29 @@ async fn get_pii_analytics_data(
                          FROM pii_entities pe \
                          JOIN user_prompts up ON pe.user_prompt_id = up.id"
         .to_string();
+    
+    let mut conditions = Vec::new();
 
     if !sources.is_empty() {
         let placeholders = sources.iter().map(|_| "?").collect::<Vec<_>>().join(",");
-        query_str.push_str(&format!(" WHERE up.source_app IN ({})", placeholders));
+        conditions.push(format!("up.source_app IN ({})", placeholders));
+    }
+
+    if let Some(start) = &start_date {
+        if !start.is_empty() {
+            conditions.push("pe.created_at >= ?".to_string());
+        }
+    }
+
+    if let Some(end) = &end_date {
+        if !end.is_empty() {
+            conditions.push("pe.created_at <= ?".to_string());
+        }
+    }
+
+    if !conditions.is_empty() {
+        query_str.push_str(" WHERE ");
+        query_str.push_str(&conditions.join(" AND "));
     }
 
     query_str.push_str(" GROUP BY pe.entity_type");
@@ -352,6 +373,18 @@ async fn get_pii_analytics_data(
     if !sources.is_empty() {
         for source in &sources {
             query = query.bind(source);
+        }
+    }
+
+    if let Some(start) = &start_date {
+        if !start.is_empty() {
+            query = query.bind(start);
+        }
+    }
+
+    if let Some(end) = &end_date {
+        if !end.is_empty() {
+            query = query.bind(end);
         }
     }
 
@@ -404,16 +437,70 @@ async fn get_source_apps(state: State<'_, AppState>) -> Result<Vec<String>, Stri
 }
 
 #[tauri::command]
-async fn get_pii_values_by_type(pii_type: String, state: State<'_, AppState>) -> Result<Vec<String>, String> {
+async fn get_pii_values_by_type(
+    pii_type: String,
+    sources: Vec<String>,
+    start_date: Option<String>,
+    end_date: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<Vec<String>, String> {
     let pool = state.db.lock().await;
-    let values = match sqlx::query_as::<_, (String,)>("SELECT entity_value FROM pii_entities WHERE entity_type = ?")
-        .bind(pii_type)
-        .fetch_all(&*pool)
-        .await
-    {
+
+    let mut query_str = "SELECT pe.entity_value FROM pii_entities pe \
+                         JOIN user_prompts up ON pe.user_prompt_id = up.id"
+        .to_string();
+
+    let mut conditions = vec!["pe.entity_type = ?".to_string()];
+
+    if !sources.is_empty() {
+        let placeholders = sources.iter().map(|_| "?").collect::<Vec<_>>().join(",");
+        conditions.push(format!("up.source_app IN ({})", placeholders));
+    }
+
+    if let Some(start) = &start_date {
+        if !start.is_empty() {
+            conditions.push("pe.created_at >= ?".to_string());
+        }
+    }
+
+    if let Some(end) = &end_date {
+        if !end.is_empty() {
+            conditions.push("pe.created_at <= ?".to_string());
+        }
+    }
+
+    if !conditions.is_empty() {
+        query_str.push_str(" WHERE ");
+        query_str.push_str(&conditions.join(" AND "));
+    }
+
+    let mut query = sqlx::query_as::<_, (String,)>(&query_str);
+
+    query = query.bind(pii_type);
+
+    if !sources.is_empty() {
+        for source in &sources {
+            query = query.bind(source);
+        }
+    }
+
+    if let Some(start) = &start_date {
+        if !start.is_empty() {
+            query = query.bind(start);
+        }
+    }
+
+    if let Some(end) = &end_date {
+        if !end.is_empty() {
+            query = query.bind(end);
+        }
+    }
+
+    let values = match query.fetch_all(&*pool).await {
         Ok(vals) => vals.into_iter().map(|(val,)| val).collect(),
         Err(e) => return Err(format!("Failed to fetch PII values: {}", e)),
     };
+
     Ok(values)
 }
 
