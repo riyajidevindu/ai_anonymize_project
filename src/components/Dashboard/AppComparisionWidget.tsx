@@ -11,8 +11,6 @@ const data = [
   { name: 'Internal Tool', value: 100 },
 ];
 
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#AF19FF', '#FF4560'];
-
 const CustomTooltip = ({ active, payload }: any) => {
   if (active && payload && payload.length) {
     return (
@@ -26,9 +24,23 @@ const CustomTooltip = ({ active, payload }: any) => {
   return null;
 };
 
-const AppComparisionWidget: React.FC = () => {
-  const theme = useTheme();
+// Function to generate a color from a string with better distribution
+const stringToColor = (str: string) => {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = str.charCodeAt(i) + ((hash << 5) - hash);
+  }
 
+  // Finalize the hash to better distribute colors (avalanche effect)
+  hash = (hash ^ (hash >> 16)) * 0x85ebca6b;
+  hash = (hash ^ (hash >> 13)) * 0xc2b2ae35;
+  hash = hash ^ (hash >> 16);
+
+  const hue = Math.abs(hash % 360);
+  return `hsl(${hue}, 70%, 50%)`;
+};
+
+const AppComparisionWidget: React.FC = () => {
   return (
     <Box sx={{ position: 'relative', width: '100%', height: '100%' }}>
       <ResponsiveContainer width="100%" height="100%">
@@ -44,8 +56,8 @@ const AppComparisionWidget: React.FC = () => {
             dataKey="value"
             isAnimationActive={true}
           >
-            {data.map((entry, index) => (
-              <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+            {data.map((entry) => (
+              <Cell key={`cell-${entry.name}`} fill={stringToColor(entry.name)} />
             ))}
           </Pie>
           <Tooltip content={<CustomTooltip />} />
