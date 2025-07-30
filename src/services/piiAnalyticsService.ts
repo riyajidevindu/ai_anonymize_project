@@ -39,3 +39,13 @@ export const getSourceApps = async (): Promise<string[]> => {
         throw error;
     }
 }
+
+export const getPiiValuesByType = async (piiType: string): Promise<string[]> => {
+    try {
+        const values = await invoke<string[]>('get_pii_values_by_type', { piiType });
+        return values;
+    } catch (error) {
+        console.error(`Error fetching PII values for type ${piiType}:`, error);
+        throw error;
+    }
+};

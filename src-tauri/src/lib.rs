@@ -404,6 +404,20 @@ async fn get_source_apps(state: State<'_, AppState>) -> Result<Vec<String>, Stri
 }
 
 #[tauri::command]
+async fn get_pii_values_by_type(pii_type: String, state: State<'_, AppState>) -> Result<Vec<String>, String> {
+    let pool = state.db.lock().await;
+    let values = match sqlx::query_as::<_, (String,)>("SELECT entity_value FROM pii_entities WHERE entity_type = ?")
+        .bind(pii_type)
+        .fetch_all(&*pool)
+        .await
+    {
+        Ok(vals) => vals.into_iter().map(|(val,)| val).collect(),
+        Err(e) => return Err(format!("Failed to fetch PII values: {}", e)),
+    };
+    Ok(values)
+}
+
+#[tauri::command]
 async fn register(username: &str, email: &str, password: &str, state: State<'_, AppState>) -> Result<String, String> {
     let pool = state.db.lock().await;
     let hashed_password = hash(password, DEFAULT_COST).map_err(|e| format!("Failed to hash password: {}", e))?;
@@ -533,7 +547,8 @@ pub fn run() {
             get_dashboard_stats,
             get_pii_analytics_data,
             get_app_comparison_data,
-            get_source_apps
+            get_source_apps,
+            get_pii_values_by_type
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
