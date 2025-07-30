@@ -10,9 +10,17 @@ export interface AppComparisonData {
     value: number;
 }
 
-export const getPiiAnalyticsData = async (sources: string[]): Promise<PiiAnalyticsData[]> => {
+export const getPiiAnalyticsData = async (
+    sources: string[],
+    startDate?: string,
+    endDate?: string
+): Promise<PiiAnalyticsData[]> => {
     try {
-        const data = await invoke<PiiAnalyticsData[]>('get_pii_analytics_data', { sources });
+        const data = await invoke<PiiAnalyticsData[]>('get_pii_analytics_data', {
+            sources,
+            startDate,
+            endDate,
+        });
         return data;
     } catch (error) {
         console.error('Error fetching PII analytics data:', error);
@@ -39,3 +47,23 @@ export const getSourceApps = async (): Promise<string[]> => {
         throw error;
     }
 }
+
+export const getPiiValuesByType = async (
+    piiType: string,
+    sources: string[],
+    startDate?: string,
+    endDate?: string
+): Promise<string[]> => {
+    try {
+        const values = await invoke<string[]>('get_pii_values_by_type', {
+            piiType,
+            sources,
+            startDate,
+            endDate,
+        });
+        return values;
+    } catch (error) {
+        console.error(`Error fetching PII values for type ${piiType}:`, error);
+        throw error;
+    }
+};

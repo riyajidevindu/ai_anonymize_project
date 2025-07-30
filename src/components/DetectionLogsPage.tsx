@@ -27,7 +27,7 @@ const DetectionLogsPage: React.FC = () => {
   }, []);
 
   const sources = useMemo(() => [...new Set(logs.map(log => log.source_app))], [logs]);
-  const allPiiTypes = useMemo(() => [...new Set(logs.flatMap(log => log.pii_types))], [logs]);
+  const allPiiTypes = useMemo(() => [...new Set(logs.flatMap(log => log.pii_entities.map(e => e.entity_type)))], [logs]);
 
   const filteredLogs = useMemo(() => {
     return logs.filter(log => {
@@ -38,7 +38,7 @@ const DetectionLogsPage: React.FC = () => {
       if (start && logDate < start) return false;
       if (end && logDate > end) return false;
       if (selectedSources.length > 0 && !selectedSources.includes(log.source_app)) return false;
-      if (piiTypes.length > 0 && !piiTypes.some(pt => log.pii_types.includes(pt))) return false;
+      if (piiTypes.length > 0 && !piiTypes.some(pt => log.pii_entities.some(e => e.entity_type === pt))) return false;
 
       return true;
     });

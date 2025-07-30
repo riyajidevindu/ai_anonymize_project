@@ -31,6 +31,21 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   return null;
 };
 
+const CustomAxisTick = (props: any) => {
+  const { x, y, payload } = props;
+  const value = payload.value;
+  const truncatedValue = value.length > 15 ? `${value.substring(0, 15)}...` : value;
+
+  return (
+    <g transform={`translate(${x},${y})`}>
+      <text x={0} y={0} dy={16} textAnchor="end" fill="#666" transform="rotate(-45)" fontSize={12}>
+        <title>{value}</title>
+        {truncatedValue}
+      </text>
+    </g>
+  );
+};
+
 const Charts: React.FC<ChartsProps> = ({ data }) => (
   <ResponsiveContainer width="100%" height="100%">
     <BarChart data={data} margin={{ top: 5, right: 20, left: 20, bottom: 70 }}>
@@ -41,7 +56,7 @@ const Charts: React.FC<ChartsProps> = ({ data }) => (
         </linearGradient>
       </defs>
       <CartesianGrid strokeDasharray="3 3" />
-      <XAxis dataKey="name" angle={-45} textAnchor="end" interval={0} />
+      <XAxis dataKey="name" interval={0} tick={<CustomAxisTick />} />
       <YAxis />
       <Tooltip content={<CustomTooltip />} />
       <Bar dataKey="count" fill="url(#colorUv)" />
