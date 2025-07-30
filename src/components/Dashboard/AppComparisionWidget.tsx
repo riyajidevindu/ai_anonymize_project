@@ -1,15 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Typography, Box, Paper, useMediaQuery, useTheme } from '@mui/material';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
-
-const data = [
-  { name: 'WebApp1', value: 400 },
-  { name: 'WebApp2', value: 300 },
-  { name: 'MobileApp1', value: 300 },
-  { name: 'DesktopApp1', value: 200 },
-  { name: 'WebApp3', value: 150 },
-  { name: 'Internal Tool', value: 100 },
-];
+import { getAppComparisonData, AppComparisonData } from '../../services/dashboardService';
 
 const CustomTooltip = ({ active, payload }: any) => {
   if (active && payload && payload.length) {
@@ -41,6 +33,21 @@ const stringToColor = (str: string) => {
 };
 
 const AppComparisionWidget: React.FC = () => {
+  const [data, setData] = useState<AppComparisonData[]>([]);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const appData = await getAppComparisonData();
+        setData(appData);
+      } catch (error) {
+        console.error('Failed to fetch app comparison data:', error);
+      }
+    };
+
+    fetchData();
+  }, []);
+
   return (
     <Box sx={{ position: 'relative', width: '100%', height: '100%' }}>
       <ResponsiveContainer width="100%" height="100%">

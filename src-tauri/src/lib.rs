@@ -344,6 +344,21 @@ async fn get_pii_analytics_data(state: State<'_, AppState>) -> Result<Vec<models
 }
 
 #[tauri::command]
+async fn get_app_comparison_data(state: State<'_, AppState>) -> Result<Vec<models::AppComparisonData>, String> {
+    let pool = state.db.lock().await;
+    let data = match sqlx::query_as::<_, models::AppComparisonData>(
+        "SELECT source_app as name, COUNT(*) as value FROM user_prompts GROUP BY source_app"
+    )
+    .fetch_all(&*pool)
+    .await
+    {
+        Ok(data) => data,
+        Err(e) => return Err(format!("Failed to fetch app comparison data: {}", e)),
+    };
+    Ok(data)
+}
+
+#[tauri::command]
 async fn get_detection_logs(state: State<'_, AppState>) -> Result<Vec<models::PiiDetectionLog>, String> {
     let pool = state.db.lock().await;
     match sqlx::query_as::<_, models::PiiDetectionLog>("SELECT * FROM pii_detections ORDER BY timestamp DESC")
@@ -483,7 +498,8 @@ pub fn run() {
             get_avoidance_logs,
             get_detection_logs,
             get_dashboard_stats,
-            get_pii_analytics_data
+            get_pii_analytics_data,
+            get_app_comparison_data
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

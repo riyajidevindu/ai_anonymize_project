@@ -47,3 +47,9 @@ pub struct PiiAnalyticsData {
     pub name: String,
     pub value: i64,
 }
+
+#[derive(Debug, Serialize, Deserialize, sqlx::FromRow)]
+pub struct AppComparisonData {
+    pub name: String,
+    pub value: i64,
+}

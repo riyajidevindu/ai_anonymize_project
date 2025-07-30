@@ -11,6 +11,11 @@ export interface PiiAnalyticsData {
     value: number;
 }
 
+export interface AppComparisonData {
+    name: string;
+    value: number;
+}
+
 export const getDashboardStats = async (): Promise<DashboardStats> => {
     try {
         const stats = await invoke<DashboardStats>('get_dashboard_stats');
@@ -27,6 +32,16 @@ export const getPiiAnalyticsData = async (): Promise<PiiAnalyticsData[]> => {
         return data;
     } catch (error) {
         console.error('Error fetching PII analytics data:', error);
+        throw error;
+    }
+};
+
+export const getAppComparisonData = async (): Promise<AppComparisonData[]> => {
+    try {
+        const data = await invoke<AppComparisonData[]>('get_app_comparison_data');
+        return data;
+    } catch (error) {
+        console.error('Error fetching app comparison data:', error);
         throw error;
     }
 };
