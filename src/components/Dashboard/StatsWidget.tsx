@@ -42,7 +42,6 @@ const StatsWidget: React.FC = () => {
   // Dummy data - in a real app, this would come from props or an API
   const stats = {
     totalPrompts: 1234,
-    piiPrompts: 567,
     accepted: 450,
     declined: 117,
   };
@@ -51,13 +50,12 @@ const StatsWidget: React.FC = () => {
     <Box sx={{ mb: 3 }}>
       <Box
         display="grid"
-        gridTemplateColumns={{ xs: '1fr', sm: '1fr 1fr', md: '1fr 1fr 1fr 1fr' }}
+        gridTemplateColumns={{ xs: '1fr', sm: '1fr 1fr 1fr' }}
         gap={3}
       >
-        <StatCard title="Total Prompts" value={stats.totalPrompts} color="primary.main" />
-        <StatCard title="PII Prompts" value={stats.piiPrompts} color="error.main" />
+        <StatCard title="Total Prompts Detected" value={stats.totalPrompts} color="primary.main" />
         <StatCard title="Accepted" value={stats.accepted} color="success.main" />
-        <StatCard title="Declined" value={stats.declined} color="warning.main" />
+        <StatCard title="Rejected" value={stats.declined} color="warning.main" />
       </Box>
     </Box>
   );
