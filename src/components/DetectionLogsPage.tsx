@@ -1,67 +1,48 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Typography, Box, ToggleButtonGroup, ToggleButton } from '@mui/material';
-import LogCard, { Log } from './DetectionLogs/LogCard';
+import LogCard from './DetectionLogs/LogCard';
 import LogsTableView from './DetectionLogs/LogsTableView';
 import LogFilters from './DetectionLogs/LogFilters';
-
-const detectionLogs: Log[] = [
-  {
-    id: 1,
-    dateTime: '2023-10-28 10:30:00',
-    inputPrompt: 'Hi, my name is John Doe and my email is john.doe@example.com. Please send me the report.',
-    anonymizedPrompt: 'Hi, my name is [PERSON] and my email is [EMAIL]. Please send me the report.',
-    piiTypes: 'Person, Email',
-    source: 'WebApp1',
-  },
-  {
-    id: 2,
-    dateTime: '2023-10-28 11:15:00',
-    inputPrompt: 'Please call me at 555-123-4567 to discuss the invoice. My credit card number is 1234-5678-9012-3456.',
-    anonymizedPrompt: 'Please call me at [PHONE] to discuss the invoice. My credit card number is [CREDIT_CARD].',
-    piiTypes: 'Phone, Credit Card',
-    source: 'MobileApp1',
-  },
-  {
-    id: 3,
-    dateTime: '2023-10-29 12:00:00',
-    inputPrompt: 'My shipping address is 123 Main St, Anytown, USA. My SSN for verification is 123-45-678.',
-    anonymizedPrompt: 'My shipping address is [ADDRESS]. My SSN for verification is [SSN].',
-    piiTypes: 'Address, SSN',
-    source: 'DesktopApp1',
-  },
-  {
-    id: 4,
-    dateTime: '2023-10-29 14:20:00',
-    inputPrompt: 'User session from IP 192.168.1.1. The user is Jane Smith.',
-    anonymizedPrompt: 'User session from IP [IP_ADDRESS]. The user is [PERSON].',
-    piiTypes: 'IP Address, Person',
-    source: 'WebApp2',
-  },
-];
+import { getAvoidanceLogs, UserPrompt as Log } from '../services/avoidanceStrategyService';
 
 const DetectionLogsPage: React.FC = () => {
+  const [logs, setLogs] = useState<Log[]>([]);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [source, setSource] = useState('');
-  const [piiType, setPiiType] = useState('');
+  const [piiTypes, setPiiTypes] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState('list');
 
-  const sources = useMemo(() => [...new Set(detectionLogs.map(log => log.source))], []);
+  useEffect(() => {
+    const fetchLogs = async () => {
+      try {
+        const fetchedLogs = await getAvoidanceLogs();
+        setLogs(fetchedLogs);
+      } catch (error) {
+        console.error("Failed to fetch detection logs", error);
+      }
+    };
+
+    fetchLogs();
+  }, []);
+
+  const sources = useMemo(() => [...new Set(logs.map(log => log.source_app))], [logs]);
+  const allPiiTypes = useMemo(() => [...new Set(logs.flatMap(log => log.pii_types))], [logs]);
 
   const filteredLogs = useMemo(() => {
-    return detectionLogs.filter(log => {
-      const logDate = new Date(log.dateTime.split(' ')[0]);
+    return logs.filter(log => {
+      const logDate = new Date(log.created_at.split(' ')[0]);
       const start = startDate ? new Date(startDate) : null;
       const end = endDate ? new Date(endDate) : null;
 
       if (start && logDate < start) return false;
       if (end && logDate > end) return false;
-      if (source && log.source !== source) return false;
-      if (piiType && !log.piiTypes.toLowerCase().includes(piiType.toLowerCase())) return false;
+      if (source && log.source_app !== source) return false;
+      if (piiTypes.length > 0 && !piiTypes.some(pt => log.pii_types.includes(pt))) return false;
 
       return true;
     });
-  }, [startDate, endDate, source, piiType]);
+  }, [logs, startDate, endDate, source, piiTypes]);
 
   const handleViewChange = (event: React.MouseEvent<HTMLElement>, newView: string | null) => {
     if (newView !== null) {
@@ -92,12 +73,13 @@ const DetectionLogsPage: React.FC = () => {
         startDate={startDate}
         endDate={endDate}
         source={source}
-        piiType={piiType}
+        piiTypes={piiTypes}
         sources={sources}
+        allPiiTypes={allPiiTypes}
         onStartDateChange={setStartDate}
         onEndDateChange={setEndDate}
         onSourceChange={setSource}
-        onPiiTypeChange={setPiiType}
+        onPiiTypesChange={setPiiTypes}
       />
 
       {viewMode === 'list' ? (

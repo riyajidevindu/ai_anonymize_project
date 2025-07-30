@@ -1,15 +1,6 @@
 import React from 'react';
 import { Typography, Box, Paper, Card, CardContent } from '@mui/material';
-
-// Define a reusable type for a single log entry
-export type Log = {
-  id: number;
-  dateTime: string;
-  inputPrompt: string;
-  anonymizedPrompt: string;
-  piiTypes: string;
-  source: string;
-};
+import { UserPrompt as Log } from '../../services/avoidanceStrategyService';
 
 const LogCard: React.FC<{ log: Log }> = ({ log }) => (
   <Box>
@@ -24,23 +15,23 @@ const LogCard: React.FC<{ log: Log }> = ({ log }) => (
     }}>
       <CardContent>
         <Typography variant="caption" color="text.secondary">
-          {log.dateTime} - {log.source}
+          {log.created_at} - {log.source_app}
         </Typography>
         <Box mt={2}>
           <Typography variant="subtitle1" gutterBottom>Input Prompt</Typography>
           <Paper variant="outlined" sx={{ p: 1, backgroundColor: 'action.hover' }}>
-            <Typography variant="body2">{log.inputPrompt}</Typography>
+            <Typography variant="body2">{log.user_inputs}</Typography>
           </Paper>
         </Box>
         <Box mt={2}>
           <Typography variant="subtitle1" gutterBottom>Anonymized Prompt</Typography>
           <Paper variant="outlined" sx={{ p: 1, backgroundColor: 'action.hover' }}>
-            <Typography variant="body2" color="success.main">{log.anonymizedPrompt}</Typography>
+            <Typography variant="body2" color="success.main">{log.anonymized_inputs || ''}</Typography>
           </Paper>
         </Box>
         <Box mt={2}>
           <Typography variant="subtitle1">Detected PII:</Typography>
-          <Typography variant="body2" color="error.main">{log.piiTypes}</Typography>
+          <Typography variant="body2" color="error.main">{log.pii_types.join(', ')}</Typography>
         </Box>
       </CardContent>
     </Card>

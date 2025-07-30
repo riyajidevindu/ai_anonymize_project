@@ -24,3 +24,13 @@ pub struct UserPrompt {
     #[sqlx(skip)]
     pub pii_types: Vec<String>,
 }
+
+#[derive(Debug, Serialize, Deserialize, sqlx::FromRow)]
+pub struct PiiDetectionLog {
+    pub id: i64,
+    pub pii_type: String,
+    pub content: String,
+    pub url: String,
+    pub timestamp: String,
+    pub severity: String,
+}

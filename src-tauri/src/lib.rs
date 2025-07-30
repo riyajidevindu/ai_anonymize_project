@@ -310,6 +310,18 @@ async fn get_avoidance_logs(state: State<'_, AppState>) -> Result<Vec<models::Us
 }
 
 #[tauri::command]
+async fn get_detection_logs(state: State<'_, AppState>) -> Result<Vec<models::PiiDetectionLog>, String> {
+    let pool = state.db.lock().await;
+    match sqlx::query_as::<_, models::PiiDetectionLog>("SELECT * FROM pii_detections ORDER BY timestamp DESC")
+        .fetch_all(&*pool)
+        .await
+    {
+        Ok(logs) => Ok(logs),
+        Err(e) => Err(format!("Failed to fetch detection logs: {}", e)),
+    }
+}
+
+#[tauri::command]
 async fn register(username: &str, email: &str, password: &str, state: State<'_, AppState>) -> Result<String, String> {
     let pool = state.db.lock().await;
     let hashed_password = hash(password, DEFAULT_COST).map_err(|e| format!("Failed to hash password: {}", e))?;
@@ -434,7 +446,8 @@ pub fn run() {
             handle_pii_detection,
             start_browser_monitoring,
             analyze_text_for_pii,
-            get_avoidance_logs
+            get_avoidance_logs,
+            get_detection_logs
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
