@@ -9,7 +9,7 @@ const DetectionLogsPage: React.FC = () => {
   const [logs, setLogs] = useState<Log[]>([]);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
-  const [source, setSource] = useState('');
+  const [selectedSources, setSelectedSources] = useState<string[]>([]);
   const [piiTypes, setPiiTypes] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState('list');
 
@@ -37,12 +37,12 @@ const DetectionLogsPage: React.FC = () => {
 
       if (start && logDate < start) return false;
       if (end && logDate > end) return false;
-      if (source && log.source_app !== source) return false;
+      if (selectedSources.length > 0 && !selectedSources.includes(log.source_app)) return false;
       if (piiTypes.length > 0 && !piiTypes.some(pt => log.pii_types.includes(pt))) return false;
 
       return true;
     });
-  }, [logs, startDate, endDate, source, piiTypes]);
+  }, [logs, startDate, endDate, selectedSources, piiTypes]);
 
   const handleViewChange = (event: React.MouseEvent<HTMLElement>, newView: string | null) => {
     if (newView !== null) {
@@ -72,13 +72,13 @@ const DetectionLogsPage: React.FC = () => {
       <LogFilters
         startDate={startDate}
         endDate={endDate}
-        source={source}
+        source={selectedSources}
         piiTypes={piiTypes}
         sources={sources}
         allPiiTypes={allPiiTypes}
         onStartDateChange={setStartDate}
         onEndDateChange={setEndDate}
-        onSourceChange={setSource}
+        onSourceChange={setSelectedSources}
         onPiiTypesChange={setPiiTypes}
       />
 

@@ -1,53 +1,54 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Typography, Box, Paper } from '@mui/material';
 import DetailsTable from './PIIAnalytics/DetailsTable';
 import LogFilters from './DetectionLogs/LogFilters'; // Reusing the filters
 import SummaryCards from './PIIAnalytics/SummaryCards';
 import Charts from './PIIAnalytics/Charts';
-
-const piiLogs = [
-  { id: 1, dateTime: '2023-10-28 10:30:00', pii_type: 'Email', source_app: 'WebApp1' },
-  { id: 2, dateTime: '2023-10-28 11:15:00', pii_type: 'Phone', source_app: 'MobileApp1' },
-  { id: 3, dateTime: '2023-10-29 12:00:00', pii_type: 'Address', source_app: 'DesktopApp1' },
-  { id: 4, dateTime: '2023-10-29 14:20:00', pii_type: 'IP Address', source_app: 'WebApp2' },
-  { id: 5, dateTime: '2023-10-30 09:00:00', pii_type: 'Email', source_app: 'WebApp1' },
-];
+import { getPiiAnalyticsData, PiiAnalyticsData, getSourceApps } from '../services/piiAnalyticsService';
 
 const PIIAnalyticsPage: React.FC = () => {
+  const [analyticsData, setAnalyticsData] = useState<PiiAnalyticsData[]>([]);
+  const [allSources, setAllSources] = useState<string[]>([]);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
-  const [source, setSource] = useState('');
+  const [selectedSources, setSelectedSources] = useState<string[]>([]);
   const [piiTypes, setPiiTypes] = useState<string[]>([]);
 
-  const sources = useMemo(() => [...new Set(piiLogs.map(log => log.source_app))], []);
-  const allPiiTypes = useMemo(() => [...new Set(piiLogs.map(log => log.pii_type))], []);
+  useEffect(() => {
+    const fetchSources = async () => {
+      try {
+        const sourceData = await getSourceApps();
+        setAllSources(sourceData);
+      } catch (error) {
+        console.error('Failed to fetch sources:', error);
+      }
+    };
+    fetchSources();
+  }, []);
 
-  const filteredLogs = useMemo(() => {
-    return piiLogs.filter(log => {
-      const logDate = new Date(log.dateTime.split(' ')[0]);
-      const start = startDate ? new Date(startDate) : null;
-      const end = endDate ? new Date(endDate) : null;
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const data = await getPiiAnalyticsData(selectedSources);
+        setAnalyticsData(data);
+      } catch (error) {
+        console.error('Failed to fetch PII analytics data:', error);
+      }
+    };
 
-      if (start && logDate < start) return false;
-      if (end && logDate > end) return false;
-      if (source && log.source_app !== source) return false;
-      if (piiTypes.length > 0 && !piiTypes.includes(log.pii_type)) return false;
+    fetchData();
+  }, [selectedSources]);
 
-      return true;
-    });
-  }, [startDate, endDate, source, piiTypes]);
+  const allPiiTypes = useMemo(() => [...new Set(analyticsData.map(data => data.name))], [analyticsData]);
 
   const chartData = useMemo(() => {
-    const counts = filteredLogs.reduce((acc, log) => {
-      acc[log.pii_type] = (acc[log.pii_type] || 0) + 1;
-      return acc;
-    }, {} as Record<string, number>);
+    return analyticsData
+      .filter(data => piiTypes.length === 0 || piiTypes.includes(data.name))
+      .map(data => ({ name: data.name, count: data.value }));
+  }, [analyticsData, piiTypes]);
 
-    return Object.entries(counts).map(([name, count]) => ({ name, count }));
-  }, [filteredLogs]);
-
-  const totalDetections = useMemo(() => filteredLogs.length, [filteredLogs]);
-  const piiCategories = useMemo(() => new Set(filteredLogs.map(log => log.pii_type)).size, [filteredLogs]);
+  const totalDetections = useMemo(() => chartData.reduce((acc, curr) => acc + curr.count, 0), [chartData]);
+  const piiCategories = useMemo(() => new Set(chartData.map(data => data.name)).size, [chartData]);
 
   return (
     <Box sx={{ p: 3 }}>
@@ -60,13 +61,13 @@ const PIIAnalyticsPage: React.FC = () => {
       <LogFilters
         startDate={startDate}
         endDate={endDate}
-        source={source}
+        source={selectedSources}
         piiTypes={piiTypes}
-        sources={sources}
+        sources={allSources}
         allPiiTypes={allPiiTypes}
         onStartDateChange={setStartDate}
         onEndDateChange={setEndDate}
-        onSourceChange={setSource}
+        onSourceChange={setSelectedSources}
         onPiiTypesChange={setPiiTypes}
       />
 

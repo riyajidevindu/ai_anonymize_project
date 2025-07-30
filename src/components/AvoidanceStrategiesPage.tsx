@@ -10,7 +10,7 @@ const AvoidanceStrategiesPage: React.FC = () => {
   const [logs, setLogs] = useState<StrategyLog[]>([]);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
-  const [source, setSource] = useState('');
+  const [selectedSources, setSelectedSources] = useState<string[]>([]);
   const [piiTypes, setPiiTypes] = useState<string[]>([]);
   const [status, setStatus] = useState('');
   const [viewMode, setViewMode] = useState('list');
@@ -39,7 +39,7 @@ const AvoidanceStrategiesPage: React.FC = () => {
 
       if (start && logDate < start) return false;
       if (end && logDate > end) return false;
-      if (source && log.source_app !== source) return false;
+      if (selectedSources.length > 0 && !selectedSources.includes(log.source_app)) return false;
       if (status) {
         const acceptedStatus = log.user_accepted ? 'Accepted' : 'Rejected';
         if (acceptedStatus !== status) return false;
@@ -48,7 +48,7 @@ const AvoidanceStrategiesPage: React.FC = () => {
 
       return true;
     });
-  }, [logs, startDate, endDate, source, status, piiTypes]);
+  }, [logs, startDate, endDate, selectedSources, status, piiTypes]);
 
   const acceptedCount = useMemo(() => filteredLogs.filter(log => log.user_accepted).length, [filteredLogs]);
   const rejectedCount = useMemo(() => filteredLogs.filter(log => !log.user_accepted).length, [filteredLogs]);
@@ -82,14 +82,14 @@ const AvoidanceStrategiesPage: React.FC = () => {
       <LogFilters
         startDate={startDate}
         endDate={endDate}
-        source={source}
+        source={selectedSources}
         piiTypes={piiTypes}
         status={status}
         sources={sources}
         allPiiTypes={allPiiTypes}
         onStartDateChange={setStartDate}
         onEndDateChange={setEndDate}
-        onSourceChange={setSource}
+        onSourceChange={setSelectedSources}
         onPiiTypesChange={setPiiTypes}
         onStatusChange={setStatus}
       />

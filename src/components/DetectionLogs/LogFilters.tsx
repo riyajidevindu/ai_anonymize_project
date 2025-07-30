@@ -4,14 +4,14 @@ import { Box, Paper, TextField, Select, MenuItem, InputLabel, FormControl, Check
 interface LogFiltersProps {
   startDate: string;
   endDate: string;
-  source: string;
+  source: string[];
   piiTypes?: string[]; // Optional piiTypes filter
   status?: string; // Optional status filter
   sources: string[];
   allPiiTypes?: string[]; // Optional allPiiTypes
   onStartDateChange: (date: string) => void;
   onEndDateChange: (date: string) => void;
-  onSourceChange: (source: string) => void;
+  onSourceChange: (source: string[]) => void;
   onPiiTypesChange?: (piiTypes: string[]) => void; // Optional piiTypes change handler
   onStatusChange?: (status: string) => void; // Optional status change handler
 }
@@ -55,12 +55,18 @@ const LogFilters: React.FC<LogFiltersProps> = ({
       <FormControl fullWidth>
         <InputLabel>Source</InputLabel>
         <Select
+          multiple
           value={source}
           label="Source"
-          onChange={(e) => onSourceChange(e.target.value)}
+          onChange={(e) => onSourceChange(e.target.value as string[])}
+          renderValue={(selected) => (selected as string[]).join(', ')}
         >
-          <MenuItem value=""><em>All</em></MenuItem>
-          {sources.map(s => <MenuItem key={s} value={s}>{s}</MenuItem>)}
+          {sources.map(s => (
+            <MenuItem key={s} value={s}>
+              <Checkbox checked={source.indexOf(s) > -1} />
+              <ListItemText primary={s} />
+            </MenuItem>
+          ))}
         </Select>
       </FormControl>
       {onPiiTypesChange && allPiiTypes && piiTypes && (

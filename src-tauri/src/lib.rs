@@ -329,17 +329,37 @@ async fn get_dashboard_stats(state: State<'_, AppState>) -> Result<models::Dashb
 }
 
 #[tauri::command]
-async fn get_pii_analytics_data(state: State<'_, AppState>) -> Result<Vec<models::PiiAnalyticsData>, String> {
+async fn get_pii_analytics_data(
+    sources: Vec<String>,
+    state: State<'_, AppState>,
+) -> Result<Vec<models::PiiAnalyticsData>, String> {
     let pool = state.db.lock().await;
-    let data = match sqlx::query_as::<_, models::PiiAnalyticsData>(
-        "SELECT entity_type as name, COUNT(*) as value FROM pii_entities GROUP BY entity_type"
-    )
-    .fetch_all(&*pool)
-    .await
-    {
+
+    let mut query_str = "SELECT pe.entity_type as name, COUNT(*) as value \
+                         FROM pii_entities pe \
+                         JOIN user_prompts up ON pe.user_prompt_id = up.id"
+        .to_string();
+
+    if !sources.is_empty() {
+        let placeholders = sources.iter().map(|_| "?").collect::<Vec<_>>().join(",");
+        query_str.push_str(&format!(" WHERE up.source_app IN ({})", placeholders));
+    }
+
+    query_str.push_str(" GROUP BY pe.entity_type");
+
+    let mut query = sqlx::query_as::<_, models::PiiAnalyticsData>(&query_str);
+
+    if !sources.is_empty() {
+        for source in &sources {
+            query = query.bind(source);
+        }
+    }
+
+    let data = match query.fetch_all(&*pool).await {
         Ok(data) => data,
         Err(e) => return Err(format!("Failed to fetch PII analytics data: {}", e)),
     };
+
     Ok(data)
 }
 
@@ -368,6 +388,19 @@ async fn get_detection_logs(state: State<'_, AppState>) -> Result<Vec<models::Pi
         Ok(logs) => Ok(logs),
         Err(e) => Err(format!("Failed to fetch detection logs: {}", e)),
     }
+}
+
+#[tauri::command]
+async fn get_source_apps(state: State<'_, AppState>) -> Result<Vec<String>, String> {
+    let pool = state.db.lock().await;
+    let source_apps = match sqlx::query_as::<_, (String,)>("SELECT DISTINCT source_app FROM user_prompts WHERE source_app IS NOT NULL AND source_app != '' ORDER BY source_app")
+        .fetch_all(&*pool)
+        .await
+    {
+        Ok(apps) => apps.into_iter().map(|(name,)| name).collect(),
+        Err(e) => return Err(format!("Failed to fetch source apps: {}", e)),
+    };
+    Ok(source_apps)
 }
 
 #[tauri::command]
@@ -499,7 +532,8 @@ pub fn run() {
             get_detection_logs,
             get_dashboard_stats,
             get_pii_analytics_data,
-            get_app_comparison_data
+            get_app_comparison_data,
+            get_source_apps
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
