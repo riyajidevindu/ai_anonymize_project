@@ -1,6 +1,6 @@
 use tauri::State;
-
 use crate::{models, state::AppState};
+use crate::auth::hash_password;
 
 #[tauri::command]
 pub async fn test_db_connection(state: State<'_, AppState>) -> Result<String, String> {
@@ -249,4 +249,78 @@ pub async fn get_pii_values_by_type(
     };
 
     Ok(values)
+}
+
+#[tauri::command]
+pub async fn get_user_profile(
+    state: State<'_, AppState>,
+    id: i32,
+) -> Result<models::UserFrontend, String> {
+    let pool = state.db.lock().await;
+    let user = match sqlx::query_as::<_, models::User>("SELECT * FROM users WHERE id = ?")
+        .bind(id)
+        .fetch_one(&*pool)
+        .await
+    {
+        Ok(user) => user,
+        Err(e) => return Err(format!("Failed to fetch user profile: {}", e)),
+    };
+
+    Ok(models::UserFrontend {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+    })
+}
+
+#[tauri::command]
+pub async fn update_user_profile(
+    state: State<'_, AppState>,
+    id: i32,
+    username: String,
+    email: String,
+    password: Option<String>,
+) -> Result<models::UserFrontend, String> {
+    let pool = state.db.lock().await;
+
+    if let Some(pass) = password {
+        let password_hash = hash_password(&pass).map_err(|e| e.to_string())?;
+        match sqlx::query("UPDATE users SET username = ?, email = ?, password_hash = ? WHERE id = ?")
+            .bind(&username)
+            .bind(&email)
+            .bind(&password_hash)
+            .bind(id)
+            .execute(&*pool)
+            .await
+        {
+            Ok(_) => (),
+            Err(e) => return Err(format!("Failed to update user profile: {}", e)),
+        };
+    } else {
+        match sqlx::query("UPDATE users SET username = ?, email = ? WHERE id = ?")
+            .bind(&username)
+            .bind(&email)
+            .bind(id)
+            .execute(&*pool)
+            .await
+        {
+            Ok(_) => (),
+            Err(e) => return Err(format!("Failed to update user profile: {}", e)),
+        };
+    }
+
+    let updated_user = match sqlx::query_as::<_, models::User>("SELECT * FROM users WHERE id = ?")
+        .bind(id)
+        .fetch_one(&*pool)
+        .await
+    {
+        Ok(user) => user,
+        Err(e) => return Err(format!("Failed to fetch updated user profile: {}", e)),
+    };
+
+    Ok(models::UserFrontend {
+        id: updated_user.id,
+        username: updated_user.username,
+        email: updated_user.email,
+    })
 }

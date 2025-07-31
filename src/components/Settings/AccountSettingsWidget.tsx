@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { updateUserProfile, User } from '../../services/accountsettingservice';
 import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -13,13 +14,6 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 
-export interface User {
-  id: number;
-  username: string;
-  email: string;
-  password?: string;
-}
-
 // Define the props interface
 interface AccountSettingsWidgetProps {
   user: User | null;
@@ -28,6 +22,49 @@ interface AccountSettingsWidgetProps {
 
 const AccountSettingsWidget: React.FC<AccountSettingsWidgetProps> = ({ user, onLogout }) => {
   const [open, setOpen] = useState(false);
+  const [saveConfirmOpen, setSaveConfirmOpen] = useState(false);
+  const [username, setUsername] = useState(user?.username || '');
+  const [email, setEmail] = useState(user?.email || '');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+
+  useEffect(() => {
+    if (user) {
+      setUsername(user.username);
+      setEmail(user.email);
+    }
+  }, [user]);
+
+  const handleSaveChanges = () => {
+    if (password !== confirmPassword) {
+      alert("Passwords don't match!");
+      return;
+    }
+    setSaveConfirmOpen(true);
+  };
+
+  const handleSaveConfirm = async () => {
+    setSaveConfirmOpen(false);
+    if (user) {
+      const updatedData: Partial<User> = {
+        username,
+        email,
+      };
+      if (password) {
+        updatedData.password = password;
+      }
+      try {
+        await updateUserProfile(user.id, updatedData);
+        alert('Profile updated successfully!');
+      } catch (error) {
+        alert('Failed to update profile.');
+      }
+    }
+  };
+
+  const handleSaveCancel = () => {
+    setSaveConfirmOpen(false);
+  };
 
   const handleLogoutClick = () => {
     setOpen(true);
@@ -76,20 +113,20 @@ const AccountSettingsWidget: React.FC<AccountSettingsWidgetProps> = ({ user, onL
               </Typography>
               <Grid container spacing={2}>
                 <Grid item xs={12} sm={6}>
-                  <TextField fullWidth label="Username" defaultValue={user.username} />
+                  <TextField fullWidth label="Username" value={username} onChange={(e) => setUsername(e.target.value)} />
                 </Grid>
                 <Grid item xs={12} sm={6}>
-                  <TextField fullWidth label="Email" defaultValue={user.email} type="email" />
+                  <TextField fullWidth label="Email" value={email} onChange={(e) => setEmail(e.target.value)} type="email" />
                 </Grid>
                 <Grid item xs={12}>
-                  <TextField fullWidth label="New Password" type="password" />
+                  <TextField fullWidth label="New Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
                 </Grid>
                 <Grid item xs={12}>
-                  <TextField fullWidth label="Confirm New Password" type="password" />
+                  <TextField fullWidth label="Confirm New Password" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
                 </Grid>
               </Grid>
               <Box sx={{ mt: 3, display: 'flex', justifyContent: 'flex-end' }}>
-                <Button variant="contained" color="primary">
+                <Button variant="contained" color="primary" onClick={handleSaveChanges}>
                   Save Changes
                 </Button>
               </Box>
@@ -117,6 +154,27 @@ const AccountSettingsWidget: React.FC<AccountSettingsWidgetProps> = ({ user, onL
         <DialogActions>
           <Button onClick={handleLogoutCancel}>Cancel</Button>
           <Button onClick={handleLogoutConfirm} autoFocus>
+            Ok
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Save Confirmation Dialog */}
+      <Dialog
+        open={saveConfirmOpen}
+        onClose={handleSaveCancel}
+        aria-labelledby="save-confirm-dialog-title"
+        aria-describedby="save-confirm-dialog-description"
+      >
+        <DialogTitle id="save-confirm-dialog-title">{"Confirm Save"}</DialogTitle>
+        <DialogContent>
+          <DialogContentText id="save-confirm-dialog-description">
+            Are you sure you want to save these changes?
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleSaveCancel}>Cancel</Button>
+          <Button onClick={handleSaveConfirm} autoFocus>
             Ok
           </Button>
         </DialogActions>
