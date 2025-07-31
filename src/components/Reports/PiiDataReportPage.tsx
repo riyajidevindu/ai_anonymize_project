@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Typography, Box, Card, CardContent, Accordion, AccordionSummary, AccordionDetails} from '@mui/material';
-import { ExpandMore } from '@mui/icons-material';
+import { Typography, Box, Card, CardContent, useTheme } from '@mui/material';
 import LogFilters from '../DetectionLogs/LogFilters';
 import ReportToolbar from './ReportToolbar';
 import PiiDataDetailsTable from './PiiDataDetailsTable';
@@ -154,17 +153,12 @@ const PiiDataReportPage: React.FC = () => {
           </CardContent>
         </Card>
         {expandedPiiTypes.map(piiType => (
-          <Accordion key={piiType} defaultExpanded>
-            <AccordionSummary expandIcon={<ExpandMore />}>
-              <Typography variant="h6">{piiType} Details</Typography>
-            </AccordionSummary>
-            <AccordionDetails>
-              <PiiDataDetailsTable
-                data={detailsData[piiType] || []}
-                onClose={() => handleCloseDetailsTable(piiType)}
-              />
-            </AccordionDetails>
-          </Accordion>
+          <Box key={piiType} sx={{ mt: 2 }}>
+            <PiiDataDetailsTable
+              data={detailsData[piiType] || []}
+              onClose={() => handleCloseDetailsTable(piiType)}
+            />
+          </Box>
         ))}
       </Box>
     </Box>

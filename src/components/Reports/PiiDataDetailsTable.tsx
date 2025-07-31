@@ -21,6 +21,11 @@ interface PiiDataDetailsTableProps {
 const PiiDataDetailsTable: React.FC<PiiDataDetailsTableProps> = ({ data, onClose }) => {
   return (
     <Box>
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <IconButton onClick={onClose} className="no-print">
+          <ExitToApp />
+        </IconButton>
+      </Box>
       <TableContainer component={Paper} sx={{ boxShadow: 3}}>
         <Table>
           <TableHead>
@@ -44,16 +49,11 @@ const PiiDataDetailsTable: React.FC<PiiDataDetailsTableProps> = ({ data, onClose
                   <TableCell >{row.user_inputs}</TableCell>
                   <TableCell >{row.anonymized_inputs}</TableCell>
                   <TableCell >{new Date(row.created_at).toLocaleString()}</TableCell>
-                  <TableCell className="no-print">
-                    <IconButton onClick={onClose} >
-                      <ExitToApp />
-                    </IconButton>
-                  </TableCell>
                 </TableRow>
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={7} sx={{ textAlign: 'center' }}>
+                <TableCell colSpan={6} sx={{ textAlign: 'center' }}>
                   No data related with this.
                 </TableCell>
               </TableRow>
