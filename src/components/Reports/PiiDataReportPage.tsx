@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Typography, Box } from '@mui/material';
+import { Typography, Box, Card, CardContent, Accordion, AccordionSummary, AccordionDetails} from '@mui/material';
+import { ExpandMore } from '@mui/icons-material';
 import LogFilters from '../DetectionLogs/LogFilters';
 import ReportToolbar from './ReportToolbar';
 import PiiDataDetailsTable from './PiiDataDetailsTable';
@@ -39,23 +40,67 @@ const PiiDataReportPage: React.FC = () => {
     const fetchSummaryData = async () => {
       try {
         const data = await getPiiAnalyticsData(selectedSources, startDate, endDate);
-        setSummaryData(data);
+        const filteredData = piiTypes.length > 0 ? data.filter(d => piiTypes.includes(d.name)) : data;
+        setSummaryData(filteredData);
       } catch (error) {
         console.error('Failed to fetch PII summary data:', error);
       }
     };
 
     fetchSummaryData();
-  }, [selectedSources, startDate, endDate]);
+  }, [selectedSources, startDate, endDate, piiTypes]);
 
-  const handleViewMore = async (piiType: string) => {
-    if (expandedPiiTypes.includes(piiType)) {
-      setExpandedPiiTypes(expandedPiiTypes.filter(t => t !== piiType));
+  useEffect(() => {
+    const fetchDetailsData = async () => {
+      if (expandedPiiTypes.length > 0) {
+        try {
+          const requests = expandedPiiTypes.map(piiType =>
+            getPiiDataReport(selectedSources, [piiType], startDate, endDate)
+          );
+          const results = await Promise.all(requests);
+          const newDetailsData = expandedPiiTypes.reduce((acc, piiType, index) => {
+            acc[piiType] = results[index];
+            return acc;
+          }, {} as { [key: string]: PiiDataReportData[] });
+          setDetailsData(newDetailsData);
+        } catch (error) {
+          console.error('Failed to fetch PII data report:', error);
+        }
+      }
+    };
+
+    fetchDetailsData();
+  }, [selectedSources, startDate, endDate, expandedPiiTypes]);
+
+  const handleViewMore = (piiType: string) => {
+    const newExpandedPiiTypes = expandedPiiTypes.includes(piiType)
+      ? expandedPiiTypes.filter(t => t !== piiType)
+      : [...expandedPiiTypes, piiType];
+
+    setExpandedPiiTypes(newExpandedPiiTypes);
+  };
+
+  const handleCloseDetailsTable = (piiType: string) => {
+    setExpandedPiiTypes(expandedPiiTypes.filter(t => t !== piiType));
+  };
+
+  const handleViewAll = async () => {
+    if (expandedPiiTypes.length === summaryData.length) {
+      setExpandedPiiTypes([]);
     } else {
+      const allPiiTypes = summaryData.map(d => d.name);
+      setExpandedPiiTypes(allPiiTypes);
+
       try {
-        const data = await getPiiDataReport(selectedSources, [piiType], startDate, endDate);
-        setDetailsData(prevData => ({ ...prevData, [piiType]: data }));
-        setExpandedPiiTypes([...expandedPiiTypes, piiType]);
+        const requests = allPiiTypes.map(piiType =>
+          getPiiDataReport(selectedSources, [piiType], startDate, endDate)
+        );
+        const results = await Promise.all(requests);
+        const newDetailsData = allPiiTypes.reduce((acc, piiType, index) => {
+          acc[piiType] = results[index];
+          return acc;
+        }, {} as { [key: string]: PiiDataReportData[] });
+        setDetailsData(newDetailsData);
       } catch (error) {
         console.error('Failed to fetch PII data report:', error);
       }
@@ -83,28 +128,43 @@ const PiiDataReportPage: React.FC = () => {
         PII Data Report
       </Typography>
 
-      <LogFilters
-        startDate={startDate}
-        endDate={endDate}
-        source={selectedSources}
-        piiTypes={piiTypes}
-        sources={allSources}
-        allPiiTypes={allPiiTypes}
-        onStartDateChange={setStartDate}
-        onEndDateChange={setEndDate}
-        onSourceChange={setSelectedSources}
-        onPiiTypesChange={setPiiTypes}
-      />
+      <Card sx={{ mb: 2 }}>
+        <CardContent>
+          <LogFilters
+            startDate={startDate}
+            endDate={endDate}
+            source={selectedSources}
+            piiTypes={piiTypes}
+            sources={allSources}
+            allPiiTypes={allPiiTypes}
+            onStartDateChange={setStartDate}
+            onEndDateChange={setEndDate}
+            onSourceChange={setSelectedSources}
+            onPiiTypesChange={setPiiTypes}
+          />
+        </CardContent>
+      </Card>
 
-      <ReportToolbar onPrint={handlePrint} />
+      <ReportToolbar onPrint={handlePrint} onViewAll={handleViewAll} />
 
       <Box ref={componentRef}>
-        <PiiSummaryTable data={summaryData} onViewMore={handleViewMore} />
+        <Card sx={{ mb: 2 }}>
+          <CardContent>
+            <PiiSummaryTable data={summaryData} onViewMore={handleViewMore} />
+          </CardContent>
+        </Card>
         {expandedPiiTypes.map(piiType => (
-          <Box key={piiType} sx={{ mt: 2 }}>
-            <Typography variant="h6">{piiType} Details</Typography>
-            <PiiDataDetailsTable data={detailsData[piiType] || []} />
-          </Box>
+          <Accordion key={piiType} defaultExpanded>
+            <AccordionSummary expandIcon={<ExpandMore />}>
+              <Typography variant="h6">{piiType} Details</Typography>
+            </AccordionSummary>
+            <AccordionDetails>
+              <PiiDataDetailsTable
+                data={detailsData[piiType] || []}
+                onClose={() => handleCloseDetailsTable(piiType)}
+              />
+            </AccordionDetails>
+          </Accordion>
         ))}
       </Box>
     </Box>
