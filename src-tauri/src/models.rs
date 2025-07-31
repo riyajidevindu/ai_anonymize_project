@@ -53,3 +53,18 @@ pub struct AppComparisonData {
     pub name: String,
     pub value: i64,
 }
+
+#[derive(sqlx::FromRow, Serialize, Deserialize, Clone)]
+pub struct User {
+    pub id: i32,
+    pub username: String,
+    pub email: String,
+    pub password_hash: String,
+}
+
+#[derive(Serialize, Clone)]
+pub struct UserFrontend {
+    pub id: i32,
+    pub username: String,
+    pub email: String,
+}
