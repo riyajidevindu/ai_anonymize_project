@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Typography, Box, Card, CardContent, useTheme } from '@mui/material';
+import { Typography, Box, Card, CardContent } from '@mui/material';
+import { useReactToPrint } from 'react-to-print';
 import LogFilters from '../DetectionLogs/LogFilters';
 import ReportToolbar from './ReportToolbar';
 import PiiDataDetailsTable from './PiiDataDetailsTable';
@@ -106,20 +107,9 @@ const PiiDataReportPage: React.FC = () => {
     }
   };
 
-  const handlePrint = () => {
-    const printWindow = window.open('', '', 'height=600,width=800');
-    if (printWindow) {
-      printWindow.document.write('<html><head><title>Print</title>');
-      printWindow.document.write('<style>@media print { .no-print { display: none; } }</style>');
-      printWindow.document.write('</head><body>');
-      if (componentRef.current) {
-        printWindow.document.write(componentRef.current.innerHTML);
-      }
-      printWindow.document.write('</body></html>');
-      printWindow.document.close();
-      printWindow.print();
-    }
-  };
+  const handlePrint = useReactToPrint({
+    content: () => componentRef.current,
+  } as any);
 
   return (
     <Box sx={{ p: 3 }}>
@@ -127,7 +117,7 @@ const PiiDataReportPage: React.FC = () => {
         PII Data Report
       </Typography>
 
-      <Card sx={{ mb: 2 }}>
+      <Card sx={{ mb: 2 }} className="no-print">
         <CardContent>
           <LogFilters
             startDate={startDate}
@@ -147,18 +137,20 @@ const PiiDataReportPage: React.FC = () => {
       <ReportToolbar onPrint={handlePrint} onViewAll={handleViewAll} />
 
       <Box ref={componentRef}>
-        <Card sx={{ mb: 2 }}>
+        <Card sx={{ mb: 3, boxShadow: 3 }}>
           <CardContent>
             <PiiSummaryTable data={summaryData} onViewMore={handleViewMore} />
           </CardContent>
         </Card>
         {expandedPiiTypes.map(piiType => (
-          <Box key={piiType} sx={{ mt: 2 }}>
-            <PiiDataDetailsTable
-              data={detailsData[piiType] || []}
-              onClose={() => handleCloseDetailsTable(piiType)}
-            />
-          </Box>
+          <Card key={piiType} sx={{ mb: 3, boxShadow: 3 }}>
+            <CardContent>
+              <PiiDataDetailsTable
+                data={detailsData[piiType] || []}
+                onClose={() => handleCloseDetailsTable(piiType)}
+              />
+            </CardContent>
+          </Card>
         ))}
       </Box>
     </Box>
