@@ -1,11 +1,10 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { AppComparisonData, getSourceApps } from "../services/piiAnalyticsService";
+import { AppComparisonData, getSourceApps, getPiiValuesBySource } from "../services/appComparisionService";
 import { Box, Typography, Paper } from "@mui/material";
 import LogFilters from "./DetectionLogs/LogFilters";
 import SummaryCards from './APPComparision/SummaryCards';
 import Charts from "./APPComparision/Charts";
 import { getAppComparisionData } from "../services/appComparisionService";
-import AppComparisionWidget from './Dashboard/AppComparisionWidget';
 
 const AppComparisionPage: React.FC = () => {
     const [analyticsData, setAnalyticsData] = useState<AppComparisonData[]>([]);
@@ -19,9 +18,9 @@ const AppComparisionPage: React.FC = () => {
 
     const chartData = useMemo(() => {
         return analyticsData
-            .filter(data => piiTypes.length === 0 || piiTypes.includes(data.name))
+            .filter(data => selectedSources.length === 0 || selectedSources.includes(data.name))
             .map(data => ({ name: data.name, count: data.value }));
-    }, [analyticsData, piiTypes]);
+    }, [analyticsData, selectedSources]);
 
     useEffect(() => {
         const fetchSources = async () => {
@@ -102,7 +101,7 @@ const AppComparisionPage: React.FC = () => {
 
                 <Paper sx={{ p: 2, height: 400, mb: 3 }}>
                     <Typography variant="h6" gutterBottom sx={{ textAlign: 'center' }}>
-                        PII Date Detection by Your Applications Wise 
+                        PII Data Detection by Your Applications Wise
                     </Typography>
                     <Charts data={chartData} />
                     </Paper>

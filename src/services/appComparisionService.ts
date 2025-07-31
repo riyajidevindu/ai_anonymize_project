@@ -1,10 +1,8 @@
 import { invoke } from '@tauri-apps/api/core';
-
 export interface PiiAnalyticsData {
     name: string;
     value: number;
 }
-
 export interface AppComparisonData {
     name: string;
     value: number;
@@ -48,22 +46,20 @@ export const getSourceApps = async (): Promise<string[]> => {
     }
 }
 
-export const getPiiValuesByType = async (
-    piiType: string,
+export const getPiiValuesBySource = async (
     sources: string[],
     startDate?: string,
     endDate?: string
 ): Promise<string[]> => {
     try {
-        const values = await invoke<string[]>('get_pii_values_by_type', {
-            piiType,
+        const values = await invoke<string[]>('get_pii_values_by_source', {
             sources,
             startDate,
             endDate,
         });
         return values;
     } catch (error) {
-        console.error(`Error fetching PII values for type ${piiType}:`, error);
+        console.error(`Error fetching PII values for source ${sources.join(", ")}:`, error);
         throw error;
     }
 };
