@@ -1,11 +1,13 @@
-import React, {useState,useMemo, useEffect} from "react";
-import { AppComparisonData } from "../services/piiAnalyticsService";
-import { getPiiAnalyticsData, PiiAnalyticsData, getSourceApps } from '../services/piiAnalyticsService';
+import React, { useState, useMemo, useEffect } from "react";
+import { AppComparisonData, getSourceApps } from "../services/piiAnalyticsService";
 import { Box, Typography, Paper } from "@mui/material";
 import LogFilters from "./DetectionLogs/LogFilters";
 import SummaryCards from './APPComparision/SummaryCards';
+import Charts from "./APPComparision/Charts";
+import { getAppComparisionData } from "../services/appComparisionService";
+import AppComparisionWidget from './Dashboard/AppComparisionWidget';
 
-const AppComparisionPage:React.FC = () => {
+const AppComparisionPage: React.FC = () => {
     const [analyticsData, setAnalyticsData] = useState<AppComparisonData[]>([]);
     const [allSources, setAllSources] = useState<string[]>([]);
     const [startDate, setStartDate] = useState('');
@@ -15,8 +17,14 @@ const AppComparisionPage:React.FC = () => {
 
     const appCategories = useMemo(() => new Set(analyticsData.map(data => data.name)).size, [analyticsData]);
 
-    useEffect(() =>{
-        const fetchSources = async() => {
+    const chartData = useMemo(() => {
+        return analyticsData
+            .filter(data => piiTypes.length === 0 || piiTypes.includes(data.name))
+            .map(data => ({ name: data.name, count: data.value }));
+    }, [analyticsData, piiTypes]);
+
+    useEffect(() => {
+        const fetchSources = async () => {
             try {
                 const sourceData = await getSourceApps();
                 setAllSources(sourceData);
@@ -30,7 +38,7 @@ const AppComparisionPage:React.FC = () => {
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const data = await getPiiAnalyticsData(selectedSources, startDate, endDate);
+                const data = await getAppComparisionData(selectedSources, startDate, endDate);
                 setAnalyticsData(data);
             } catch (error) {
                 console.error('Failed to Fetch Application Comparision Data:', error);
@@ -40,23 +48,68 @@ const AppComparisionPage:React.FC = () => {
         fetchData();
     }, [selectedSources, startDate, endDate]);
 
+    const [focused, setFocused] = useState<string | null>(null);
+
+    const getStyle = (widgetName: string, defaultFlex: number) => {
+        const isFocused = focused === widgetName;
+        const isAnotherFocused = focused !== null && !isFocused;
+
+        let flexGrow;
+        if (isFocused) {
+            flexGrow = 4; // Expand the focused item
+        } else if (isAnotherFocused) {
+            flexGrow = 1; // Shrink non-focused items
+        } else {
+            flexGrow = defaultFlex; // Default size
+        }
+
+        return {
+            flexGrow,
+            transition: 'flex-grow 0.5s ease-in-out',
+            p: 2,
+            display: 'flex',
+            flexDirection: 'column',
+            minHeight: '200px',
+        };
+    };
+
     return (
         <Box sx={{ p: 3 }}>
-            <Typography variant="h4" gutterBottom sx={{ textAlign: 'center' }}>
+            <Typography variant="h4" gutterBottom sx={{ textAlign: 'center', mb: 3 }}>
                 Application Comparison
             </Typography>
 
-            <SummaryCards appCategories={appCategories} />
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
 
-            <LogFilters
-                startDate={startDate}
-                endDate={endDate}
-                source={selectedSources}
-                sources={allSources}
-                onStartDateChange={setStartDate}
-                onEndDateChange={setEndDate}
-                onSourceChange={setSelectedSources}
-        />
+                <SummaryCards appCategories={appCategories} />
+
+                <Paper
+                    sx={getStyle('charts', 2)}
+                    onMouseEnter={() => setFocused('charts')}
+                    onMouseLeave={() => setFocused(null)}
+                >
+                <Paper sx={{ p: 2, mb: 3 }}>
+                    <LogFilters
+                        startDate={startDate}
+                        endDate={endDate}
+                        source={selectedSources}
+                        sources={allSources}
+                        onStartDateChange={setStartDate}
+                        onEndDateChange={setEndDate}
+                        onSourceChange={setSelectedSources}
+                    />
+                </Paper>
+
+                <Paper sx={{ p: 2, height: 400, mb: 3 }}>
+                    <Typography variant="h6" gutterBottom sx={{ textAlign: 'center' }}>
+                        PII Date Detection by Your Applications Wise 
+                    </Typography>
+                    <Charts data={chartData} />
+                    </Paper>
+                </Paper>
+            </Box>
+
+
         </Box>
     );
 }
