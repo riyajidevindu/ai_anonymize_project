@@ -1,18 +1,21 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Typography, Box, Paper } from '@mui/material';
+import React, { useState, useEffect, useRef } from 'react';
+import { Typography, Box } from '@mui/material';
 import LogFilters from '../DetectionLogs/LogFilters';
 import ReportToolbar from './ReportToolbar';
 import PiiDataDetailsTable from './PiiDataDetailsTable';
-import { getPiiDataReport, PiiDataReportData, getSourceApps, getPiiAnalyticsData } from '../../services/piiAnalyticsService';
+import PiiSummaryTable from './PiiSummaryTable';
+import { getPiiDataReport, PiiDataReportData, getSourceApps, getPiiAnalyticsData, PiiAnalyticsData } from '../../services/piiAnalyticsService';
 
 const PiiDataReportPage: React.FC = () => {
-  const [reportData, setReportData] = useState<PiiDataReportData[]>([]);
+  const [summaryData, setSummaryData] = useState<PiiAnalyticsData[]>([]);
+  const [detailsData, setDetailsData] = useState<{ [key: string]: PiiDataReportData[] }>({});
   const [allSources, setAllSources] = useState<string[]>([]);
   const [allPiiTypes, setAllPiiTypes] = useState<string[]>([]);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [selectedSources, setSelectedSources] = useState<string[]>([]);
   const [piiTypes, setPiiTypes] = useState<string[]>([]);
+  const [expandedPiiTypes, setExpandedPiiTypes] = useState<string[]>([]);
 
   const componentRef = useRef<HTMLDivElement>(null);
 
@@ -33,20 +36,45 @@ const PiiDataReportPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    const fetchData = async () => {
+    const fetchSummaryData = async () => {
       try {
-        const data = await getPiiDataReport(selectedSources, piiTypes, startDate, endDate);
-        setReportData(data);
+        const data = await getPiiAnalyticsData(selectedSources, startDate, endDate);
+        setSummaryData(data);
       } catch (error) {
-        console.error('Failed to fetch PII data report:', error);
+        console.error('Failed to fetch PII summary data:', error);
       }
     };
 
-    fetchData();
-  }, [selectedSources, piiTypes, startDate, endDate]);
+    fetchSummaryData();
+  }, [selectedSources, startDate, endDate]);
+
+  const handleViewMore = async (piiType: string) => {
+    if (expandedPiiTypes.includes(piiType)) {
+      setExpandedPiiTypes(expandedPiiTypes.filter(t => t !== piiType));
+    } else {
+      try {
+        const data = await getPiiDataReport(selectedSources, [piiType], startDate, endDate);
+        setDetailsData(prevData => ({ ...prevData, [piiType]: data }));
+        setExpandedPiiTypes([...expandedPiiTypes, piiType]);
+      } catch (error) {
+        console.error('Failed to fetch PII data report:', error);
+      }
+    }
+  };
 
   const handlePrint = () => {
-    window.print();
+    const printWindow = window.open('', '', 'height=600,width=800');
+    if (printWindow) {
+      printWindow.document.write('<html><head><title>Print</title>');
+      printWindow.document.write('<style>@media print { .no-print { display: none; } }</style>');
+      printWindow.document.write('</head><body>');
+      if (componentRef.current) {
+        printWindow.document.write(componentRef.current.innerHTML);
+      }
+      printWindow.document.write('</body></html>');
+      printWindow.document.close();
+      printWindow.print();
+    }
   };
 
   return (
@@ -71,7 +99,13 @@ const PiiDataReportPage: React.FC = () => {
       <ReportToolbar onPrint={handlePrint} />
 
       <Box ref={componentRef}>
-        <PiiDataDetailsTable data={reportData} />
+        <PiiSummaryTable data={summaryData} onViewMore={handleViewMore} />
+        {expandedPiiTypes.map(piiType => (
+          <Box key={piiType} sx={{ mt: 2 }}>
+            <Typography variant="h6">{piiType} Details</Typography>
+            <PiiDataDetailsTable data={detailsData[piiType] || []} />
+          </Box>
+        ))}
       </Box>
     </Box>
   );

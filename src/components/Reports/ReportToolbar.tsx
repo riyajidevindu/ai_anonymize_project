@@ -8,7 +8,7 @@ interface ReportToolbarProps {
 
 const ReportToolbar: React.FC<ReportToolbarProps> = ({ onPrint }) => {
   return (
-    <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
+    <Box className="no-print" sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
       <Button variant="contained" startIcon={<Print />} onClick={onPrint}>
         Print to PDF
       </Button>
