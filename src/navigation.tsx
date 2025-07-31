@@ -41,17 +41,17 @@ export const NAVIGATION: Navigation = [
     icon: <Icons.Description />,
     children: [
        {
-        segment: 'reports/pii-data',
+        segment: 'pii-data',
         title: 'By PII Data',
         icon: <Icons.WarningAmber />,
       },
       {
-        segment: 'reports/app-wise',
+        segment: 'app-wise',
         title: 'By Application',
         icon: <Icons.BugReport />,
       },
       {
-        segment: 'reports/logs',
+        segment: 'logs',
         title: 'Logs Report',
         icon: <Icons.ListAlt />,
       },

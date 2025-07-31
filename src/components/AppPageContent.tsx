@@ -5,10 +5,13 @@ import DashboardWidget from './DashboardWidget.tsx';
 import DetectionLogsPage from './DetectionLogsPage';
 import AvoidanceStrategiesPage from './AvoidanceStrategiesPage';
 import PIIAnalyticsPage from './PIIAnalyticsPage';
-import ReportsWidget from './ReportWidget';
+import ReportsPage from './ReportsPage';
 import AccountSettingsWidget from './Settings/AccountSettingsWidget';
 import AppSettingsWidget from './Settings/AppSettingsWidget';
 import AppComparisionPage from './AppComparisionPage.tsx';
+import PiiDataReportPage from './Reports/PiiDataReportPage';
+import AppWiseReportPage from './Reports/AppWiseReportPage';
+import LogsReportPage from './Reports/LogsReportPage';
 
 // User interface for session management
 interface User {
@@ -67,10 +70,10 @@ const AppPageContent: React.FC<AppPageContentProps> = ({ user, onLogout }) => {
     '/detection-logs': DetectionLogsPage,
     '/avoidance-strategies': AvoidanceStrategiesPage,
     '/pii-analytics': PIIAnalyticsPage,
-    '/reports': ReportsWidget,
-    '/reports/pii-data': ReportsWidget,
-    '/reports/app-wise': ReportsWidget,
-    '/reports/logs': ReportsWidget,
+    '/reports': ReportsPage,
+    '/reports/pii-data': PiiDataReportPage,
+    '/reports/app-wise': AppWiseReportPage,
+    '/reports/logs': LogsReportPage,
     '/application-comparison': AppComparisionPage,
     '/settings/app': AppSettingsWidget,
     '/settings/account': AccountSettingsWidget

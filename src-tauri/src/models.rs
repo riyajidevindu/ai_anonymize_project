@@ -54,6 +54,16 @@ pub struct AppComparisonData {
     pub value: i64,
 }
 
+#[derive(Debug, Serialize, Deserialize, sqlx::FromRow)]
+pub struct PiiDataReportData {
+    pub name: String,
+    pub value: String,
+    pub source_app: String,
+    pub user_inputs: String,
+    pub anonymized_inputs: Option<String>,
+    pub created_at: String,
+}
+
 #[derive(sqlx::FromRow, Serialize, Deserialize, Clone)]
 pub struct User {
     pub id: i32,
