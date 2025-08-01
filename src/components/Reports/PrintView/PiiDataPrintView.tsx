@@ -70,21 +70,21 @@ const PiiDataPrintView = React.forwardRef<HTMLDivElement, PiiDataPrintViewProps>
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableCell><strong>Detected Value</strong></TableCell>
-                  <TableCell><strong>Source Application</strong></TableCell>
-                  <TableCell><strong>User Input</strong></TableCell>
-                  <TableCell><strong>Anonymized Input</strong></TableCell>
-                  <TableCell><strong>Date</strong></TableCell>
+                  <TableCell style={{ width: '15%' }}><strong>Detected Value</strong></TableCell>
+                  <TableCell style={{ width: '15%' }}><strong>Source Application</strong></TableCell>
+                  <TableCell style={{ width: '30%' }}><strong>User Input</strong></TableCell>
+                  <TableCell style={{ width: '25%' }}><strong>Anonymized Input</strong></TableCell>
+                  <TableCell style={{ width: '15%' }}><strong>Date</strong></TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {detailsData[piiType].map((row, index) => (
                   <TableRow key={index}>
-                    <TableCell>{row.value}</TableCell>
-                    <TableCell>{row.source_app}</TableCell>
-                    <TableCell>{row.user_inputs}</TableCell>
-                    <TableCell>{row.anonymized_inputs}</TableCell>
-                    <TableCell>{new Date(row.created_at).toLocaleString()}</TableCell>
+                    <TableCell style={{ width: '15%' }}>{row.value}</TableCell>
+                    <TableCell style={{ width: '15%' }}>{row.source_app}</TableCell>
+                    <TableCell style={{ width: '30%' }}>{row.user_inputs}</TableCell>
+                    <TableCell style={{ width: '25%' }}>{row.anonymized_inputs}</TableCell>
+                    <TableCell style={{ width: '15%' }}>{new Date(row.created_at).toLocaleString()}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

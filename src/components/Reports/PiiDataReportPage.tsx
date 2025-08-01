@@ -95,6 +95,7 @@ const PiiDataReportPage: React.FC = () => {
 
   const printFunction = useReactToPrint({
     contentRef: { current: printRef },
+    documentTitle: `PII_Data_Report_${new Date().toISOString().slice(0, 10)}`,
     onAfterPrint: () => {
       setPrintSummaryData([]);
       setPrintDetailsData({});
