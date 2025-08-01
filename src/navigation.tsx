@@ -35,6 +35,8 @@ export const NAVIGATION: Navigation = [
     title: 'Application Comparison',
     icon: <Icons.CompareArrows />,
   },
+   { kind: 'divider' },
+  { kind: 'header', title: 'Reports' },
   {
     segment: 'reports',
     title: 'Reports',

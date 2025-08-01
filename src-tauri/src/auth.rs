@@ -74,7 +74,7 @@ pub async fn register(
 ) -> Result<String, String> {
     let pool = state.db.lock().await;
     let hashed_password =
-        hash(password, DEFAULT_COST).map_err(|e| format!("Failed to hash password: {}", e))?;
+        hash_password(password).map_err(|e| format!("Failed to hash password: {}", e))?;
 
     let result =
         sqlx::query("INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)")
@@ -88,4 +88,8 @@ pub async fn register(
         Ok(_) => Ok("User registered successfully".to_string()),
         Err(e) => Err(format!("Failed to register user: {}", e)),
     }
+}
+
+pub fn hash_password(password: &str) -> Result<String, bcrypt::BcryptError> {
+    hash(password, DEFAULT_COST)
 }

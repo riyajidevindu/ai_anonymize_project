@@ -96,6 +96,8 @@ pub fn run() {
             self::db_queries::get_app_comparison_data,
             self::db_queries::get_source_apps,
             self::db_queries::get_pii_values_by_type,
+            self::db_queries::get_user_profile,
+            self::db_queries::update_user_profile,
             self::db_queries::get_pii_data_report
         ])
         .run(tauri::generate_context!())
