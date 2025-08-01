@@ -78,15 +78,23 @@ const PiiDataPrintView = React.forwardRef<HTMLDivElement, PiiDataPrintViewProps>
                 </TableRow>
               </TableHead>
               <TableBody>
-                {detailsData[piiType].map((row, index) => (
-                  <TableRow key={index}>
-                    <TableCell style={{ width: '15%' }}>{row.value}</TableCell>
-                    <TableCell style={{ width: '15%' }}>{row.source_app}</TableCell>
-                    <TableCell style={{ width: '30%' }}>{row.user_inputs}</TableCell>
-                    <TableCell style={{ width: '25%' }}>{row.anonymized_inputs}</TableCell>
-                    <TableCell style={{ width: '15%' }}>{new Date(row.created_at).toLocaleString()}</TableCell>
+                {detailsData[piiType] && detailsData[piiType].length > 0 ? (
+                  detailsData[piiType].map((row, index) => (
+                    <TableRow key={index}>
+                      <TableCell style={{ width: '15%' }}>{row.value}</TableCell>
+                      <TableCell style={{ width: '15%' }}>{row.source_app}</TableCell>
+                      <TableCell style={{ width: '30%' }}>{row.user_inputs}</TableCell>
+                      <TableCell style={{ width: '25%' }}>{row.anonymized_inputs}</TableCell>
+                      <TableCell style={{ width: '15%' }}>{new Date(row.created_at).toLocaleString()}</TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={5} style={{ textAlign: 'center' }}>
+                      No data available for this PII type.
+                    </TableCell>
                   </TableRow>
-                ))}
+                )}
               </TableBody>
             </Table>
           </TableContainer>
