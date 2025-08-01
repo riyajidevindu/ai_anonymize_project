@@ -6,6 +6,8 @@ import ReportToolbar from './ReportToolbar';
 import PiiDataDetailsTable from './PiiDataDetailsTable';
 import PiiSummaryTable from './PiiSummaryTable';
 import { getPiiDataReport, PiiDataReportData, getSourceApps, getPiiAnalyticsData, PiiAnalyticsData } from '../../services/piiAnalyticsService';
+import PiiDataPrintView from './PrintView/PiiDataPrintView';
+import './PrintView/PrintView.css';
 
 const PiiDataReportPage: React.FC = () => {
   const [summaryData, setSummaryData] = useState<PiiAnalyticsData[]>([]);
@@ -17,8 +19,11 @@ const PiiDataReportPage: React.FC = () => {
   const [selectedSources, setSelectedSources] = useState<string[]>([]);
   const [piiTypes, setPiiTypes] = useState<string[]>([]);
   const [expandedPiiTypes, setExpandedPiiTypes] = useState<string[]>([]);
+  const [printSummaryData, setPrintSummaryData] = useState<PiiAnalyticsData[]>([]);
+  const [printDetailsData, setPrintDetailsData] = useState<{ [key: string]: PiiDataReportData[] }>({});
 
   const componentRef = useRef<HTMLDivElement>(null);
+  const [printRef, setPrintRef] = useState<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const fetchInitialData = async () => {
@@ -72,6 +77,26 @@ const PiiDataReportPage: React.FC = () => {
     fetchDetailsData();
   }, [selectedSources, startDate, endDate, expandedPiiTypes]);
 
+  const printFunction = useReactToPrint({
+    contentRef: { current: printRef },
+    onAfterPrint: () => {
+      setPrintSummaryData([]);
+      setPrintDetailsData({});
+      setPrintRef(null);
+    },
+  });
+
+  useEffect(() => {
+    if (printRef && printSummaryData.length > 0) {
+      // Use a small delay to ensure the DOM is fully rendered
+      const timeoutId = setTimeout(() => {
+        printFunction();
+      }, 200);
+
+      return () => clearTimeout(timeoutId);
+    }
+  }, [printRef, printSummaryData, printFunction]);
+
   const handleViewMore = (piiType: string) => {
     const newExpandedPiiTypes = expandedPiiTypes.includes(piiType)
       ? expandedPiiTypes.filter(t => t !== piiType)
@@ -107,9 +132,34 @@ const PiiDataReportPage: React.FC = () => {
     }
   };
 
-  const handlePrint = useReactToPrint({
-    content: () => componentRef.current,
-  } as any);
+  const handlePrintClick = async () => {
+    try {
+      const summary = await getPiiAnalyticsData(selectedSources, startDate, endDate);
+      const filteredSummary = piiTypes.length > 0 ? summary.filter(d => piiTypes.includes(d.name)) : summary;
+
+      if (filteredSummary.length === 0) {
+        console.log("No data available to print with current filters");
+        // You might want to show a toast notification or alert here instead
+        alert("No data available to print with the current filters");
+        return;
+      }
+
+      const allPiiTypesToFetch = filteredSummary.map(d => d.name);
+      const requests = allPiiTypesToFetch.map(piiType =>
+        getPiiDataReport(selectedSources, [piiType], startDate, endDate)
+      );
+      const results = await Promise.all(requests);
+      const details = allPiiTypesToFetch.reduce((acc, piiType, index) => {
+        acc[piiType] = results[index];
+        return acc;
+      }, {} as { [key: string]: PiiDataReportData[] });
+
+      setPrintDetailsData(details);
+      setPrintSummaryData(filteredSummary); // This triggers the render and the print effect
+    } catch (error) {
+      console.error('Failed to fetch data for printing:', error);
+    }
+  };
 
   return (
     <Box sx={{ p: 3 }}>
@@ -134,7 +184,7 @@ const PiiDataReportPage: React.FC = () => {
         </CardContent>
       </Card>
 
-      <ReportToolbar onPrint={handlePrint} onViewAll={handleViewAll} />
+      <ReportToolbar onPrint={handlePrintClick} onViewAll={handleViewAll} />
 
       <Box ref={componentRef}>
         <Card sx={{ mb: 3, boxShadow: 3 }}>
@@ -142,7 +192,7 @@ const PiiDataReportPage: React.FC = () => {
             <PiiSummaryTable data={summaryData} onViewMore={handleViewMore} />
           </CardContent>
         </Card>
-        {expandedPiiTypes.map(piiType => (
+        {expandedPiiTypes.map((piiType) => (
           <Card key={piiType} sx={{ mb: 3, boxShadow: 3 }}>
             <CardContent>
               <PiiDataDetailsTable
@@ -153,6 +203,20 @@ const PiiDataReportPage: React.FC = () => {
           </Card>
         ))}
       </Box>
+
+      <div style={{ display: 'none' }}>
+        {printSummaryData.length > 0 && (
+          <PiiDataPrintView
+            ref={setPrintRef}
+            summaryData={printSummaryData}
+            detailsData={printDetailsData}
+            startDate={startDate}
+            endDate={endDate}
+            selectedSources={selectedSources}
+            piiTypes={piiTypes}
+          />
+        )}
+      </div>
     </Box>
   );
 };

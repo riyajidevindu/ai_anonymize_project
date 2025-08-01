@@ -1,0 +1,54 @@
+@media print {
+    .no-print {
+      display: none !important;
+    }
+  
+    .print-container {
+      padding: 20px;
+      font-family: Arial, sans-serif;
+    }
+  
+    .print-header {
+      text-align: center;
+      margin-bottom: 20px;
+      font-weight: bold;
+    }
+  
+    .filter-summary {
+      margin-bottom: 20px;
+      padding: 15px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+  
+    .section-header {
+      margin-bottom: 10px;
+      font-weight: bold;
+      font-size: 1.2em;
+    }
+  
+    .table-section {
+      margin-bottom: 30px;
+    }
+  
+    .table-section table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+  
+    .table-section th, .table-section td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: left;
+    }
+  
+    .table-section th {
+      background-color: #f2f2f2;
+      font-weight: bold;
+    }
+  }
+  
+  @page {
+    size: auto;
+    margin: 20mm;
+  }
