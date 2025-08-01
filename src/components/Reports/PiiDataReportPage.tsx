@@ -148,33 +148,21 @@ const PiiDataReportPage: React.FC = () => {
     }
   };
 
-  const handlePrintClick = async () => {
-    try {
-      const summary = await getPiiAnalyticsData(selectedSources, startDate, endDate);
-      const filteredSummary = piiTypes.length > 0 ? summary.filter(d => piiTypes.includes(d.name)) : summary;
-
-      if (filteredSummary.length === 0) {
-        console.log("No data available to print with current filters");
-        // You might want to show a toast notification or alert here instead
-        alert("No data available to print with the current filters");
-        return;
-      }
-
-      const allPiiTypesToFetch = filteredSummary.map(d => d.name);
-      const requests = allPiiTypesToFetch.map(piiType =>
-        getPiiDataReport(selectedSources, [piiType], startDate, endDate)
-      );
-      const results = await Promise.all(requests);
-      const details = allPiiTypesToFetch.reduce((acc, piiType, index) => {
-        acc[piiType] = results[index];
-        return acc;
-      }, {} as { [key: string]: PiiDataReportData[] });
-
-      setPrintDetailsData(details);
-      setPrintSummaryData(filteredSummary); // This triggers the render and the print effect
-    } catch (error) {
-      console.error('Failed to fetch data for printing:', error);
+  const handlePrintClick = () => {
+    if (summaryData.length === 0) {
+      alert("No data available to print with the current filters");
+      return;
     }
+
+    const detailsToPrint: { [key: string]: PiiDataReportData[] } = {};
+    expandedPiiTypes.forEach(piiType => {
+      if (detailsData[piiType]) {
+        detailsToPrint[piiType] = detailsData[piiType];
+      }
+    });
+
+    setPrintDetailsData(detailsToPrint);
+    setPrintSummaryData(summaryData); // This triggers the render and the print effect
   };
 
   return (
@@ -211,6 +199,9 @@ const PiiDataReportPage: React.FC = () => {
         {expandedPiiTypes.map((piiType) => (
           <Card key={piiType} sx={{ mb: 3, boxShadow: 3 }}>
             <CardContent>
+              <Typography variant="h6" sx={{ textAlign: 'center', mb: 2 }}>
+                Details for {piiType}
+              </Typography>
               <PiiDataDetailsTable
                 data={detailsData[piiType] || []}
                 onClose={() => handleCloseDetailsTable(piiType)}
