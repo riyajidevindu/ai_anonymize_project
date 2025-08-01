@@ -48,7 +48,19 @@
     }
   }
   
+  .print-footer {
+    position: running(footer);
+    text-align: left;
+    font-size: 0.8em;
+  }
+
   @page {
     size: auto;
     margin: 20mm;
+    @bottom-left {
+      content: element(footer);
+    }
+    @bottom-right {
+      content: "";
+    }
   }

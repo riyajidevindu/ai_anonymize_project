@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Typography, Box, Card, CardContent } from '@mui/material';
 import { useReactToPrint } from 'react-to-print';
+import { invoke } from '@tauri-apps/api/core';
 import LogFilters from '../DetectionLogs/LogFilters';
 import ReportToolbar from './ReportToolbar';
 import PiiDataDetailsTable from './PiiDataDetailsTable';
@@ -9,9 +10,16 @@ import { getPiiDataReport, PiiDataReportData, getSourceApps, getPiiAnalyticsData
 import PiiDataPrintView from './PrintView/PiiDataPrintView';
 import './PrintView/PrintView.css';
 
+interface User {
+  id: number;
+  username: string;
+  email: string;
+}
+
 const PiiDataReportPage: React.FC = () => {
   const [summaryData, setSummaryData] = useState<PiiAnalyticsData[]>([]);
   const [detailsData, setDetailsData] = useState<{ [key: string]: PiiDataReportData[] }>({});
+  const [user, setUser] = useState<User | null>(null);
   const [allSources, setAllSources] = useState<string[]>([]);
   const [allPiiTypes, setAllPiiTypes] = useState<string[]>([]);
   const [startDate, setStartDate] = useState('');
@@ -28,6 +36,14 @@ const PiiDataReportPage: React.FC = () => {
   useEffect(() => {
     const fetchInitialData = async () => {
       try {
+        const storedToken = localStorage.getItem('sessionToken');
+        if (storedToken) {
+          const userData = await invoke<User>('validate_session', {
+            token: storedToken,
+          });
+          setUser(userData);
+        }
+
         const [sources, piiAnalytics] = await Promise.all([
           getSourceApps(),
           getPiiAnalyticsData([], '', ''),
@@ -214,6 +230,7 @@ const PiiDataReportPage: React.FC = () => {
             endDate={endDate}
             selectedSources={selectedSources}
             piiTypes={piiTypes}
+            userName={user?.username || 'N/A'}
           />
         )}
       </div>
