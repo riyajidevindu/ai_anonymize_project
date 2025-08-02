@@ -1,10 +1,9 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { AppComparisonData, getSourceApps, getPiiValuesBySource } from "../services/appComparisionService";
+import { getAppComparisionData ,AppComparisonData, getSourceApps} from "../services/appComparisionService";
 import { Box, Typography, Paper } from "@mui/material";
 import LogFilters from "./DetectionLogs/LogFilters";
 import SummaryCards from './APPComparision/SummaryCards';
 import Charts from "./APPComparision/Charts";
-import { getAppComparisionData } from "../services/appComparisionService";
 
 const AppComparisionPage: React.FC = () => {
     const [analyticsData, setAnalyticsData] = useState<AppComparisonData[]>([]);
@@ -14,27 +13,7 @@ const AppComparisionPage: React.FC = () => {
     const [selectedSources, setSelectedSources] = useState<string[]>([]);
     const [piiTypes, setPiiTypes] = useState<string[]>([]);
 
-    const appCategories = useMemo(() => new Set(analyticsData.map(data => data.name)).size, [analyticsData]);
-
-    const chartData = useMemo(() => {
-        return analyticsData
-            .filter(data => selectedSources.length === 0 || selectedSources.includes(data.name))
-            .map(data => ({ name: data.name, count: data.value }));
-    }, [analyticsData, selectedSources]);
-
-    useEffect(() => {
-        const fetchSources = async () => {
-            try {
-                const sourceData = await getSourceApps();
-                setAllSources(sourceData);
-            } catch (error) {
-                console.error('Failed to fetch sources:', error);
-            }
-        }
-        fetchSources();
-    }, []);
-
-    useEffect(() => {
+     useEffect(() => {
         const fetchData = async () => {
             try {
                 const data = await getAppComparisionData(selectedSources, startDate, endDate);
@@ -46,6 +25,31 @@ const AppComparisionPage: React.FC = () => {
 
         fetchData();
     }, [selectedSources, startDate, endDate]);
+
+    const appCategories = useMemo(() => new Set(analyticsData.map(data => data.name)).size, [analyticsData]);
+
+    useEffect(() => {
+        const fetchSources = async () => {
+            try {
+                const sourceData = await getSourceApps();
+                setAllSources(sourceData);
+                console.log('Available sources:', sourceData);
+            } catch (error) {
+                console.error('Failed to fetch sources:', error);
+            }
+        }
+        fetchSources();
+    }, []);
+
+        const chartData = useMemo(() => {
+        console.log('Transforming analytics data:', analyticsData);
+        const transformed = analyticsData.map(data => ({ 
+            name: data.name, 
+            count: data.value 
+        }));
+        console.log('Chart data after transformation:', transformed);
+        return transformed;
+    }, [analyticsData]);
 
     const [focused, setFocused] = useState<string | null>(null);
 
@@ -71,6 +75,8 @@ const AppComparisionPage: React.FC = () => {
             minHeight: '200px',
         };
     };
+
+    console.log('Current chart data:', chartData);
 
     return (
         <Box sx={{ p: 3 }}>
