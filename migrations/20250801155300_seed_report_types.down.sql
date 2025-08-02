@@ -1,0 +1,2 @@
+-- This migration is for seeding data, so the down migration can be empty.
+-- If you wanted to remove the data, you could add DELETE statements here.

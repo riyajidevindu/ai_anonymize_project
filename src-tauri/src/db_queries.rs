@@ -416,3 +416,102 @@ pub async fn update_user_profile(
         email: updated_user.email,
     })
 }
+
+#[tauri::command]
+pub async fn get_pii_data_report(
+    state: State<'_, AppState>,
+    sources: Vec<String>,
+    pii_types: Vec<String>,
+    start_date: Option<String>,
+    end_date: Option<String>,
+) -> Result<Vec<models::PiiDataReportData>, String> {
+    let pool = state.db.lock().await;
+
+    let mut query_str = "SELECT pe.entity_type as name, pe.entity_value as value, up.source_app, up.user_inputs, up.anonymized_inputs, pe.created_at FROM pii_entities pe JOIN user_prompts up ON pe.user_prompt_id = up.id".to_string();
+
+    let mut conditions = Vec::new();
+
+    if !sources.is_empty() {
+        let placeholders = sources.iter().map(|_| "?").collect::<Vec<_>>().join(",");
+        conditions.push(format!("up.source_app IN ({})", placeholders));
+    }
+
+    if !pii_types.is_empty() {
+        let placeholders = pii_types.iter().map(|_| "?").collect::<Vec<_>>().join(",");
+        conditions.push(format!("pe.entity_type IN ({})", placeholders));
+    }
+
+    if let Some(start) = &start_date {
+        if !start.is_empty() {
+            conditions.push("pe.created_at >= ?".to_string());
+        }
+    }
+
+    if let Some(end) = &end_date {
+        if !end.is_empty() {
+            conditions.push("pe.created_at <= ?".to_string());
+        }
+    }
+
+    if !conditions.is_empty() {
+        query_str.push_str(" WHERE ");
+        query_str.push_str(&conditions.join(" AND "));
+    }
+
+    let mut query = sqlx::query_as::<_, models::PiiDataReportData>(&query_str);
+
+    if !sources.is_empty() {
+        for source in &sources {
+            query = query.bind(source);
+        }
+    }
+
+    if !pii_types.is_empty() {
+        for pii_type in &pii_types {
+            query = query.bind(pii_type);
+        }
+    }
+
+    if let Some(start) = &start_date {
+        if !start.is_empty() {
+            query = query.bind(start);
+        }
+    }
+
+    if let Some(end) = &end_date {
+        if !end.is_empty() {
+            query = query.bind(end);
+        }
+    }
+
+    let data = match query.fetch_all(&*pool).await {
+        Ok(data) => data,
+        Err(e) => return Err(format!("Failed to fetch PII data report: {}", e)),
+    };
+
+    Ok(data)
+}
+
+#[tauri::command]
+pub async fn create_report(
+    state: State<'_, AppState>,
+    new_report: models::NewReport,
+) -> Result<models::Report, String> {
+    let pool = state.db.lock().await;
+
+    let report = match sqlx::query_as::<_, models::Report>(
+        "INSERT INTO reports (user_id, report_type_id, report_title, report_description) VALUES (?, ?, ?, ?) RETURNING *",
+    )
+    .bind(new_report.user_id)
+    .bind(new_report.report_type_id)
+    .bind(new_report.report_title)
+    .bind(new_report.report_description)
+    .fetch_one(&*pool)
+    .await
+    {
+        Ok(report) => report,
+        Err(e) => return Err(format!("Failed to create report: {}", e)),
+    };
+
+    Ok(report)
+}

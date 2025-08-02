@@ -2,7 +2,14 @@ import { invoke } from '@tauri-apps/api/core';
 
 export interface PiiAnalyticsData {
     name: string;
-    value: number;
+    value: any;
+}
+
+export interface PiiDataReportData extends PiiAnalyticsData {
+    source_app: string;
+    user_inputs: string;
+    anonymized_inputs: string;
+    created_at: string;
 }
 
 export interface AppComparisonData {
@@ -67,3 +74,23 @@ export const getPiiValuesByType = async (
         throw error;
     }
 };
+
+export const getPiiDataReport = async (
+    sources: string[],
+    piiTypes: string[],
+    startDate?: string,
+    endDate?: string
+): Promise<PiiDataReportData[]> => {
+    try {
+        const data = await invoke<PiiDataReportData[]>('get_pii_data_report', {
+            sources,
+            piiTypes,
+            startDate,
+            endDate,
+        });
+        return data;
+    } catch (error) {
+        console.error('Error fetching PII data report:', error);
+        throw error;
+    }
+}
