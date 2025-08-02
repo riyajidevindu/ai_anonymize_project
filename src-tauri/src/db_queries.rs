@@ -399,3 +399,27 @@ pub async fn get_pii_data_report(
 
     Ok(data)
 }
+
+#[tauri::command]
+pub async fn create_report(
+    state: State<'_, AppState>,
+    new_report: models::NewReport,
+) -> Result<models::Report, String> {
+    let pool = state.db.lock().await;
+
+    let report = match sqlx::query_as::<_, models::Report>(
+        "INSERT INTO reports (user_id, report_type_id, report_title, report_description) VALUES (?, ?, ?, ?) RETURNING *",
+    )
+    .bind(new_report.user_id)
+    .bind(new_report.report_type_id)
+    .bind(new_report.report_title)
+    .bind(new_report.report_description)
+    .fetch_one(&*pool)
+    .await
+    {
+        Ok(report) => report,
+        Err(e) => return Err(format!("Failed to create report: {}", e)),
+    };
+
+    Ok(report)
+}

@@ -96,7 +96,24 @@ const PiiDataReportPage: React.FC = () => {
   const printFunction = useReactToPrint({
     contentRef: { current: printRef },
     documentTitle: `PII_Data_Report_${new Date().toISOString().slice(0, 10)}`,
-    onAfterPrint: () => {
+    onAfterPrint: async () => {
+      if (user) {
+        try {
+          const reportTitle = `PII_Data_Report_${new Date().toISOString().slice(0, 10)}`;
+          const reportDescription = `Report from ${startDate || 'start'} to ${endDate || 'end'} for sources: ${selectedSources.join(', ') || 'all'} and PII types: ${piiTypes.join(', ') || 'all'}`;
+
+          await invoke('create_report', {
+            newReport: {
+              user_id: user.id,
+              report_type_id: 1,
+              report_title: reportTitle,
+              report_description: reportDescription,
+            },
+          });
+        } catch (error) {
+          console.error('Failed to create report:', error);
+        }
+      }
       setPrintSummaryData([]);
       setPrintDetailsData({});
       setPrintRef(null);
