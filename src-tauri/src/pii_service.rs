@@ -27,15 +27,27 @@ pub fn initialize_model() {
     println!("PII detection model initialized (placeholder).");
 }
 
+use serde::{Deserialize, Serialize};
+
+#[derive(Serialize, Deserialize, Debug)]
+pub struct PiiDetection {
+    pub original: String,
+    pub suggestion: String,
+    pub pii_type: String,
+}
+
 // This function will analyze text and return any detected PII.
-pub fn analyze_text(text: &str) -> Vec<String> {
+pub fn analyze_text(text: &str) -> Vec<PiiDetection> {
     println!("Analyzing text: {}", text);
 
     // Placeholder logic:
     // In the real implementation, you would use the model to find PII.
-    // For now, we'll just return a hardcoded result for demonstration.
     if text.contains("test@example.com") {
-        vec!["[PII: Email found]".to_string()]
+        vec![PiiDetection {
+            original: "test@example.com".to_string(),
+            suggestion: "[REDACTED EMAIL]".to_string(),
+            pii_type: "Email".to_string(),
+        }]
     } else {
         vec![]
     }

@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev --bin pii_data_monitor_desktop_application",
+    "tauri:build": "tauri build --bin pii_data_monitor_desktop_application"
   },
   "dependencies": {
     "@base-ui-components/react": "^1.0.0-beta.1",

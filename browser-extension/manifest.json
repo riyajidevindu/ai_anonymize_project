@@ -7,6 +7,19 @@
     "activeTab",
     "storage"
   ],
+  "host_permissions": [
+    "http://127.0.0.1:8080/*"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "icons/logo.png"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ],
   "content_scripts": [
     {
       "matches": ["<all_urls>"],

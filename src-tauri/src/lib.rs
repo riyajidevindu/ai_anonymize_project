@@ -5,13 +5,14 @@ use std::sync::Arc;
 use tokio::sync::Mutex;
 use std::collections::HashMap;
 
-mod pii_service;
+pub mod pii_service;
 mod models;
 mod state;
 mod auth;
 mod monitoring;
 mod db_queries;
 mod tray;
+mod keyboard_hook;
 
 use state::AppState;
 
@@ -68,6 +69,11 @@ pub fn run() {
             if let Err(e) = tray::setup_tray(app) {
                 eprintln!("Failed to setup tray: {}", e);
             }
+
+            // The HTTP server is now a separate binary and should be started manually.
+
+            // Set the keyboard hook
+            keyboard_hook::set_keyboard_hook();
             
             Ok(())
         })
@@ -101,6 +107,12 @@ pub fn run() {
             self::db_queries::get_pii_data_report,
             self::db_queries::create_report
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|_app_handle, event| match event {
+            tauri::RunEvent::Exit => {
+                keyboard_hook::unset_keyboard_hook();
+            }
+            _ => {}
+        });
 }

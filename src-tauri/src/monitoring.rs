@@ -15,7 +15,7 @@ pub struct PIIDetection {
 }
 
 #[tauri::command]
-pub fn analyze_text_for_pii(text: String) -> Vec<String> {
+pub fn analyze_text_for_pii(text: String) -> Vec<crate::pii_service::PiiDetection> {
     crate::pii_service::analyze_text(&text)
 }
 
