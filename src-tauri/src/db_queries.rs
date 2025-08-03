@@ -136,6 +136,98 @@ pub async fn get_pii_analytics_data(
 }
 
 #[tauri::command]
+pub async fn get_app_comparison_data_app_wise(
+    sources: Vec<String>,
+    start_date: Option<String>,
+    end_date: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<Vec<models::PiiAnalyticsData>, String> {
+    let pool = state.db.lock().await;
+    
+    // Enhanced logging
+    println!("📅 start_date received: {:?}", start_date);
+    println!("📅 end_date received: {:?}", end_date);
+    println!("📱 sources: {:?}", sources);
+
+    let mut query_str = "SELECT source_app as name, COUNT(*) as value FROM user_prompts".to_string();
+    let mut conditions = Vec::new();
+
+    if !sources.is_empty() {
+        let placeholders = sources.iter().map(|_| "?").collect::<Vec<_>>().join(",");
+        conditions.push(format!("source_app IN ({})", placeholders));
+    }
+
+    // Fix date filtering - use DATE() function for consistent comparison
+    if let Some(start) = &start_date {
+        if !start.is_empty() {
+            println!("✅ Adding start_date condition: {}", start);
+            conditions.push("DATE(created_at) >= DATE(?)".to_string());
+        } else {
+            println!("⚠️ start_date is empty string");
+        }
+    }
+
+    if let Some(end) = &end_date {
+        if !end.is_empty() {
+            println!("✅ Adding end_date condition: {}", end);
+            conditions.push("DATE(created_at) <= DATE(?)".to_string());
+        } else {
+            println!("⚠️ end_date is empty string");
+        }
+    }
+
+    if !conditions.is_empty() {
+        query_str.push_str(" WHERE ");
+        query_str.push_str(&conditions.join(" AND "));
+    }
+
+    query_str.push_str(" GROUP BY source_app ORDER BY source_app");
+    
+    // Log the final query
+    println!("🔍 Final query: {}", query_str);
+
+    let mut query = sqlx::query_as::<_, models::PiiAnalyticsData>(&query_str);
+
+    // Bind parameters in the same order they appear in the query
+    if !sources.is_empty() {
+        for source in &sources {
+            println!("🔗 Binding source: {}", source);
+            query = query.bind(source);
+        }
+    }
+
+    if let Some(start) = &start_date {
+        if !start.is_empty() {
+            println!("🔗 Binding start_date: {}", start);
+            query = query.bind(start);
+        }
+    }
+
+    if let Some(end) = &end_date {
+        if !end.is_empty() {
+            println!("🔗 Binding end_date: {}", end);
+            query = query.bind(end);
+        }
+    }
+
+    let data = match query.fetch_all(&*pool).await {
+        Ok(data) => {
+            println!("✅ Query successful, returned {} rows", data.len());
+            for row in &data {
+                println!("📊 Result: name={}, value={}", row.name, row.value);
+            }
+            data
+        },
+        Err(e) => {
+            println!("❌ Query failed: {}", e);
+            return Err(format!("Failed to fetch prompt analytics App wise: {}", e));
+        }
+    };
+
+    Ok(data)
+}
+
+#[tauri::command]
 pub async fn get_app_comparison_data(
     state: State<'_, AppState>,
 ) -> Result<Vec<models::AppComparisonData>, String> {

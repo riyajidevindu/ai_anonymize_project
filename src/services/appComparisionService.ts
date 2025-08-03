@@ -6,7 +6,26 @@ export interface PiiAnalyticsData {
 export interface AppComparisonData {
     name: string;
     value: number;
+    date: string; 
 }
+
+// export const getAppComparisonDataAppWise = async (
+//   sources: string[],
+//   startDate?: string,
+//   endDate?: string
+// ): Promise<AppComparisonData[]> => {
+//   try {
+//     const data = await invoke<AppComparisonData[]>('get_app_comparison_data_app_wise', {
+//       sources,
+//       startDate,
+//       endDate,
+//     });
+//     return data;
+//   } catch (error) {
+//     console.error('Error fetching app comparison data:', error);
+//     throw error;
+//   }
+// };
 
 export const getAppComparisionData = async (
     sources: string[],
@@ -14,7 +33,7 @@ export const getAppComparisionData = async (
     endDate?: string
 ): Promise<AppComparisonData[]> => {
     try {
-        const data = await invoke<AppComparisonData[]>('get_app_comparison_data', {
+        const data = await invoke<AppComparisonData[]>('get_app_comparison_data_app_wise', {
             sources,
             startDate,
             endDate,
@@ -22,16 +41,6 @@ export const getAppComparisionData = async (
         return data;
     } catch (error) {
         console.error('Error fetching PII analytics data:', error);
-        throw error;
-    }
-};
-
-export const getAppComparisonData = async (): Promise<AppComparisonData[]> => {
-    try {
-        const data = await invoke<AppComparisonData[]>('get_app_comparison_data');
-        return data;
-    } catch (error) {
-        console.error('Error fetching app comparison data:', error);
         throw error;
     }
 };
@@ -50,9 +59,9 @@ export const getPiiValuesBySource = async (
     sources: string[],
     startDate?: string,
     endDate?: string
-): Promise<string[]> => {
+): Promise<PiiAnalyticsData[]> => {
     try {
-        const values = await invoke<string[]>('get_pii_values_by_source', {
+        const values = await invoke<PiiAnalyticsData[]>('get_pii_values_by_source', {
             sources,
             startDate,
             endDate,
