@@ -8,27 +8,15 @@
     <div class="header">
         <h2>🛡️ PII Data Monitor</h2>
     </div>
-    
-    <div id="suggestions-container" class="content">
-        <!-- Suggestions will be dynamically inserted here -->
-    </div>
-
-    <template id="suggestion-template">
-        <div class="suggestion-card">
-            <div class="suggestion-header">
-                PII Detected: <strong class="pii-type"></strong>
-            </div>
-            <div class="suggestion-body">
-                <p>Original: <s class="original-text"></s></p>
-                <p>Suggestion: <ins class="suggestion-text"></ins></p>
-            </div>
-            <div class="suggestion-actions">
-                <button class="btn btn-primary accept-btn">Accept</button>
-                <button class="btn btn-secondary reject-btn">Reject</button>
-            </div>
+    <div class="content main-content">
+        <div class="setting-row">
+            <span>Enable PII Monitoring</span>
+            <label class="toggle-switch">
+                <input type="checkbox" id="enabled-toggle">
+                <span class="slider"></span>
+            </label>
         </div>
-    </template>
-    
+    </div>
     <script src="popup.js"></script>
 </body>
 </html>
