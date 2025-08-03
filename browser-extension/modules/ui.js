@@ -8,17 +8,7 @@
 function createPiiIndicator(inputField) {
     const indicator = document.createElement('img');
     indicator.src = chrome.runtime.getURL('icons/logo.png');
-    indicator.className = 'pii-indicator';
-    indicator.style.cssText = `
-        position: absolute;
-        right: 5px;
-        bottom: 5px;
-        width: 20px;
-        height: 20px;
-        cursor: pointer;
-        z-index: 9998;
-        filter: grayscale(1);
-    `;
+    indicator.className = 'pii-indicator pii-indicator-inactive';
     return indicator;
 }
 
@@ -38,13 +28,15 @@ function createSuggestionBox(inputField, indicator, detections) {
     if (detections.length > 0) {
         suggestionsHTML = detections.map(detection => `
             <div class="suggestion-card">
-                <div class="suggestion-header">PII Detected: <strong>${detection.pii_type}</strong></div>
+                <div class="suggestion-header">
+                    <strong>PII Detected:</strong> ${detection.pii_type}
+                </div>
                 <div class="suggestion-body">
-                    <p>Suggestion: <s>${detection.original}</s> <ins>${detection.suggestion}</ins></p>
+                    Replace "<s class="original-text">${detection.original}</s>" with "<ins class="suggestion-text">${detection.suggestion}</ins>"
                 </div>
                 <div class="suggestion-actions">
-                    <button class="btn btn-primary accept-btn" data-original="${detection.original}" data-suggestion="${detection.suggestion}">Accept</button>
-                    <button class="btn btn-secondary reject-btn">Reject</button>
+                    <button class="btn btn-accept" data-original="${detection.original}" data-suggestion="${detection.suggestion}">Accept</button>
+                    <button class="btn btn-reject">Reject</button>
                 </div>
             </div>
         `).join('');
@@ -65,13 +57,42 @@ function createSuggestionBox(inputField, indicator, detections) {
     `;
 
     const updatePosition = () => {
-        if (!inputField.isConnected) {
+        if (!indicator.isConnected) {
             cleanup();
             return;
         }
-        const rect = inputField.getBoundingClientRect();
-        suggestionBox.style.left = `${rect.right - suggestionBox.offsetWidth}px`;
-        suggestionBox.style.top = `${rect.top - suggestionBox.offsetHeight - 5}px`;
+        const rect = indicator.getBoundingClientRect();
+        const boxHeight = suggestionBox.offsetHeight;
+        const boxWidth = suggestionBox.offsetWidth;
+        const windowHeight = window.innerHeight;
+        const windowWidth = window.innerWidth;
+        const margin = 5; // 5px margin from window edges
+
+        let top = rect.bottom + margin;
+        let left = rect.left;
+
+        // If it goes off the bottom, flip to the top
+        if (top + boxHeight > windowHeight) {
+            top = rect.top - boxHeight - margin;
+        }
+
+        // If it's still off the top (e.g., small screen), push it down
+        if (top < 0) {
+            top = margin;
+        }
+
+        // If it goes off the right, align to the right edge
+        if (left + boxWidth > windowWidth) {
+            left = windowWidth - boxWidth - margin;
+        }
+        
+        // If it goes off the left, align to the left edge
+        if (left < 0) {
+            left = margin;
+        }
+
+        suggestionBox.style.left = `${left}px`;
+        suggestionBox.style.top = `${top}px`;
     };
 
     const handleClickOutside = (event) => {
@@ -120,18 +141,47 @@ function injectStyles() {
         }
         #pii-suggestion-box .suggestion-card { margin-top: 10px; }
         #pii-suggestion-box p { margin: 0 0 10px 0; }
-        #pii-suggestion-box button {
-            border: 1px solid #ccc;
-            background-color: #f0f0f0;
-            padding: 5px 10px;
-            cursor: pointer;
-            border-radius: 4px;
-            margin-right: 5px;
+        #pii-suggestion-box .suggestion-card {
+            border-top: 1px solid #eee;
+            padding-top: 10px;
         }
-        #pii-suggestion-box button.pii-accept-btn {
+        #pii-suggestion-box .suggestion-header {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+        #pii-suggestion-box .suggestion-body {
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+        #pii-suggestion-box .suggestion-actions {
+            display: flex;
+            gap: 8px;
+        }
+        #pii-suggestion-box .btn {
+            flex: 1;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+        #pii-suggestion-box .btn-accept {
             background-color: #4CAF50;
             color: white;
             border-color: #4CAF50;
+        }
+        #pii-suggestion-box .btn-accept:hover {
+            background-color: #45a049;
+        }
+        #pii-suggestion-box .btn-reject {
+            background-color: transparent;
+            color: #666;
+            border-color: #ccc;
+        }
+        #pii-suggestion-box .btn-reject:hover {
+            background-color: #f0f0f0;
         }
         #pii-suggestion-box .settings-section { display: flex; justify-content: space-between; align-items: center; }
         #pii-suggestion-box hr { border: none; border-top: 1px solid #eee; margin: 10px 0; }
@@ -141,6 +191,44 @@ function injectStyles() {
         .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
         input:checked + .slider { background-color: #4CAF50; }
         input:checked + .slider:before { transform: translateX(26px); }
+
+        .pii-indicator {
+            position: absolute;
+            right: 8px;
+            bottom: 8px;
+            width: 32px;
+            height: 32px;
+            cursor: pointer;
+            z-index: 9998;
+            transition: all 0.2s ease-in-out;
+            border-radius: 50%;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            background-color: #ffffff;
+            padding: 4px;
+            box-sizing: border-box;
+        }
+        .pii-indicator:hover {
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+
+        .pii-indicator-inactive {
+            filter: grayscale(1) opacity(0.5);
+            background-color: #ffffff;
+        }
+        .pii-indicator-active {
+            filter: none;
+            background-color: #ffebee; /* Light red background */
+            animation: pii-pulse 1.5s infinite;
+        }
+        .pii-indicator-acknowledged {
+            filter: none;
+            background-color: #ffebee; /* Light red background, no animation */
+        }
+        @keyframes pii-pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 82, 82, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 82, 82, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 82, 82, 0); }
+        }
     `;
     document.head.appendChild(style);
 }

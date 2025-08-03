@@ -2,6 +2,7 @@
 
 let debounceTimer;
 let activeSuggestion = null;
+const indicatorMap = new WeakMap(); // Maps input fields to their indicators
 
 /**
  * Toggles the suggestion box's visibility.
@@ -32,7 +33,7 @@ function toggleSuggestionBox(inputField, indicator) {
 
     // Handle accept/reject
     suggestionBox.addEventListener('click', (e) => {
-        if (e.target.classList.contains('accept-btn')) {
+        if (e.target.classList.contains('btn-accept')) {
             const original = e.target.dataset.original;
             const suggestion = e.target.dataset.suggestion;
             const currentText = inputField.isContentEditable ? inputField.textContent : inputField.value;
@@ -42,10 +43,14 @@ function toggleSuggestionBox(inputField, indicator) {
             } else {
                 inputField.value = newText;
             }
+            // Manually trigger the input event to re-scan the text
+            inputField.dispatchEvent(new Event('input', { bubbles: true }));
             cleanup();
             activeSuggestion = null;
         }
-        if (e.target.classList.contains('reject-btn')) {
+        if (e.target.classList.contains('btn-reject')) {
+            indicator.classList.remove('pii-indicator-active');
+            indicator.classList.add('pii-indicator-acknowledged');
             cleanup();
             activeSuggestion = null;
         }
@@ -60,10 +65,9 @@ function handleInput(event) {
     if (!state.isEnabled) return;
 
     const inputField = event.target;
-    const wrapper = inputField.closest('.pii-indicator-wrapper');
-    if (!wrapper) return;
+    const indicator = indicatorMap.get(inputField);
+    if (!indicator) return;
 
-    const indicator = wrapper.querySelector('.pii-indicator');
     const text = inputField.isContentEditable ? inputField.textContent : inputField.value;
 
     clearTimeout(debounceTimer);
@@ -78,13 +82,15 @@ function handleInput(event) {
                 const hasDetections = response && response.piiDetections && response.piiDetections.length > 0;
 
                 if (hasDetections) {
-                    indicator.style.filter = 'none';
+                    indicator.classList.remove('pii-indicator-inactive');
+                    indicator.classList.add('pii-indicator-active');
                     state.detectionsMap.set(inputField, response.piiDetections);
                     if (!activeSuggestion || activeSuggestion.inputField !== inputField) {
                         toggleSuggestionBox(inputField, indicator);
                     }
                 } else {
-                    indicator.style.filter = 'grayscale(1)';
+                    indicator.classList.remove('pii-indicator-active');
+                    indicator.classList.add('pii-indicator-inactive');
                     state.detectionsMap.delete(inputField);
                     if (activeSuggestion && activeSuggestion.inputField === inputField) {
                         activeSuggestion.cleanup();
@@ -93,7 +99,8 @@ function handleInput(event) {
                 }
             });
         } else {
-            indicator.style.filter = 'grayscale(1)';
+            indicator.classList.remove('pii-indicator-active');
+            indicator.classList.add('pii-indicator-inactive');
             state.detectionsMap.delete(inputField);
             if (activeSuggestion && activeSuggestion.inputField === inputField) {
                 activeSuggestion.cleanup();
@@ -117,9 +124,10 @@ function addIndicator(field) {
     const parent = field.parentNode;
     parent.insertBefore(wrapper, field);
 
+    wrapper.appendChild(field); // Move the field inside the wrapper
     const indicator = createPiiIndicator(field);
-    wrapper.appendChild(field);
     wrapper.appendChild(indicator);
+    indicatorMap.set(field, indicator); // Associate field with indicator
 
     indicator.addEventListener('click', (e) => {
         e.stopPropagation();
