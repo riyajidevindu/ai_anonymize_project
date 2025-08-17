@@ -17,29 +17,30 @@ function createPiiIndicator(inputField) {
  * @param {HTMLElement} inputField - The field the suggestion is for.
  * @param {HTMLElement} indicator - The indicator icon associated with the field.
  * @param {Array} detections - The array of PII detections.
+ * @param {string} redactedText - The fully redacted text.
  * @returns {object} An object with a `cleanup` method to remove the box.
  */
-function createSuggestionBox(inputField, indicator, detections) {
+function createSuggestionBox(inputField, indicator, detections, redactedText) {
     const suggestionBox = document.createElement('div');
     suggestionBox.id = 'pii-suggestion-box';
     document.body.appendChild(suggestionBox);
 
     let suggestionsHTML = '';
     if (detections.length > 0) {
-        suggestionsHTML = detections.map(detection => `
+        suggestionsHTML = `
             <div class="suggestion-card">
                 <div class="suggestion-header">
-                    <strong>PII Detected:</strong> ${detection.pii_type}
+                    <strong>Suggested Redaction:</strong>
                 </div>
                 <div class="suggestion-body">
-                    Replace "<s class="original-text">${detection.original}</s>" with "<ins class="suggestion-text">${detection.suggestion}</ins>"
+                    <p>${redactedText}</p>
                 </div>
                 <div class="suggestion-actions">
-                    <button class="btn btn-accept" data-original="${detection.original}" data-suggestion="${detection.suggestion}">Accept</button>
+                    <button class="btn btn-accept-all">Accept All</button>
                     <button class="btn btn-reject">Reject</button>
                 </div>
             </div>
-        `).join('');
+        `;
     } else {
         suggestionsHTML = '<p>No PII suggestions for this field.</p>';
     }

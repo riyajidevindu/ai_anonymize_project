@@ -1,8 +1,14 @@
 // browser-extension/background.js
 
-chrome.runtime.onInstalled.addListener(() => {
-    chrome.storage.sync.set({ enabled: true });
-});
+// Use a try-catch block to gracefully handle cases where the onInstalled event is not available,
+// for example, during development with frequent reloads.
+try {
+    chrome.runtime.onInstalled.addListener(() => {
+        chrome.storage.sync.set({ enabled: true });
+    });
+} catch (e) {
+    console.error(`Failed to add onInstalled listener: ${e}`);
+}
 
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     if (request.type === 'analyze-text') {
@@ -32,6 +38,7 @@ async function analyzeText(text) {
         }
 
         const data = await response.json();
+        console.log('[Background] Received data from backend:', data);
         return data;
     } catch (error) {
         console.error('Failed to fetch from backend:', error);

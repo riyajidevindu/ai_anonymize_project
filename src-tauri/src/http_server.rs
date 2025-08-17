@@ -7,9 +7,29 @@ struct AnalyzeRequest {
     text: String,
 }
 
+#[derive(Serialize)]
+struct AnalyzeResponse {
+    redacted_text: String,
+    detections: Vec<pii_service::PiiDetection>,
+}
+
 async fn analyze_handler(req: web::Json<AnalyzeRequest>) -> impl Responder {
+    println!("[Backend] Received text for analysis: {:?}", req.text);
     let detections = pii_service::analyze_text(&req.text);
-    HttpResponse::Ok().json(detections)
+    let mut redacted_text = req.text.clone();
+
+    for detection in &detections {
+        redacted_text = redacted_text.replace(&detection.original, &detection.suggestion);
+    }
+
+    let response = AnalyzeResponse {
+        redacted_text,
+        detections,
+    };
+    
+    println!("[Backend] Sending response: {:?}", serde_json::to_string(&response).unwrap_or_default());
+
+    HttpResponse::Ok().json(response)
 }
 
 async fn pii_detection_handler(

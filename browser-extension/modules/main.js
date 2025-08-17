@@ -60,16 +60,25 @@ function initialize() {
 function setupInputListeners(inputField) {
     if (state.indicatorsMap.has(inputField)) return;
 
+    const indicatorContainer = document.createElement('div');
+    const shadowRoot = indicatorContainer.attachShadow({ mode: 'open' });
+    
+    const style = document.createElement('style');
+    style.textContent = getIndicatorStyles();
+    shadowRoot.appendChild(style);
+
     const indicator = createPiiIndicator(inputField);
+    shadowRoot.appendChild(indicator);
+    
     const parent = inputField.offsetParent || document.body;
-    parent.appendChild(indicator);
+    parent.appendChild(indicatorContainer);
     
-    positionIndicator(indicator, inputField);
+    positionIndicator(indicatorContainer, inputField);
     
-    const observer = new MutationObserver(() => positionIndicator(indicator, inputField));
+    const observer = new MutationObserver(() => positionIndicator(indicatorContainer, inputField));
     observer.observe(inputField, { attributes: true, attributeFilter: ['style', 'class'] });
 
-    state.indicatorsMap.set(inputField, indicator);
+    state.indicatorsMap.set(inputField, indicatorContainer);
 
     addEventListeners(inputField);
     updateIndicatorStatus(inputField);
@@ -77,16 +86,17 @@ function setupInputListeners(inputField) {
 
 /**
  * Positions the indicator icon relative to the input field.
- * @param {HTMLElement} indicator - The indicator icon.
+ * @param {HTMLElement} indicatorContainer - The container for the indicator icon.
  * @param {HTMLElement} inputField - The input field.
  */
-function positionIndicator(indicator, inputField) {
+function positionIndicator(indicatorContainer, inputField) {
     const rect = inputField.getBoundingClientRect();
     const parentRect = (inputField.offsetParent || document.body).getBoundingClientRect();
     
-    indicator.style.position = 'absolute';
-    indicator.style.top = `${rect.top - parentRect.top + (rect.height / 2) - 16}px`;
-    indicator.style.left = `${rect.left - parentRect.left + rect.width - 32}px`;
+    indicatorContainer.style.position = 'absolute';
+    indicatorContainer.style.top = `${rect.top - parentRect.top + (rect.height / 2) - 16}px`;
+    indicatorContainer.style.left = `${rect.left - parentRect.left + rect.width - 32}px`;
+    indicatorContainer.style.zIndex = '9999';
 }
 
 /**
@@ -94,7 +104,10 @@ function positionIndicator(indicator, inputField) {
  * @param {HTMLElement} inputField - The input field associated with the indicator.
  */
 function updateIndicatorStatus(inputField) {
-    const indicator = state.indicatorsMap.get(inputField);
+    const indicatorContainer = state.indicatorsMap.get(inputField);
+    if (!indicatorContainer) return;
+
+    const indicator = indicatorContainer.shadowRoot.querySelector('.pii-indicator');
     if (!indicator) return;
 
     if (!state.isEnabled) {
@@ -102,8 +115,8 @@ function updateIndicatorStatus(inputField) {
         return;
     }
 
-    const detections = state.detectionsMap.get(inputField);
-    if (detections && detections.length > 0) {
+    const response = state.detectionsMap.get(inputField);
+    if (response && response.detections && response.detections.length > 0) {
         indicator.className = 'pii-indicator pii-indicator-active';
     } else {
         indicator.className = 'pii-indicator pii-indicator-inactive';
@@ -119,4 +132,48 @@ function updateAllIndicators() {
     }
 }
 
-initialize();
+function getIndicatorStyles() {
+    return `
+        .pii-indicator {
+            position: absolute;
+            right: 8px;
+            bottom: 8px;
+            width: 32px;
+            height: 32px;
+            cursor: pointer;
+            z-index: 9998;
+            transition: all 0.2s ease-in-out;
+            border-radius: 50%;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            background-color: #ffffff;
+            padding: 4px;
+            box-sizing: border-box;
+        }
+        .pii-indicator:hover {
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+        .pii-indicator-inactive {
+            filter: grayscale(1) opacity(0.5);
+            background-color: #ffffff;
+        }
+        .pii-indicator-active {
+            filter: none;
+            background-color: #ffebee; /* Light red background */
+            animation: pii-pulse 1.5s infinite;
+        }
+        .pii-indicator-acknowledged {
+            filter: none;
+            background-color: #ffebee; /* Light red background, no animation */
+        }
+        @keyframes pii-pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 82, 82, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 82, 82, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 82, 82, 0); }
+        }
+    `;
+}
+
+window.addEventListener('load', () => {
+    // Delay initialization to avoid interfering with frameworks like React
+    setTimeout(initialize, 500);
+});

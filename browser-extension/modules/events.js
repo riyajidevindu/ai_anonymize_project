@@ -32,18 +32,37 @@ const handleInput = debounce(async (event) => {
     }
 
     try {
-        let detections;
         if (chrome.runtime?.id) {
-            detections = await chrome.runtime.sendMessage({
+            const response = await chrome.runtime.sendMessage({
                 type: 'analyze-text',
                 text: text
             });
-        }
+            console.log('[Content Script] Received response from background:', response);
 
-        if (detections && detections.length > 0) {
-            state.detectionsMap.set(element, detections);
-        } else {
-            state.detectionsMap.delete(element);
+            if (response) {
+                let detections;
+                let redacted_text;
+
+                // Handle both old (array) and new (object) response formats
+                if (Array.isArray(response)) {
+                    detections = response;
+                    redacted_text = text;
+                    for (const detection of detections) {
+                        redacted_text = redacted_text.replace(detection.original, detection.suggestion);
+                    }
+                } else {
+                    detections = response.detections;
+                    redacted_text = response.redacted_text;
+                }
+
+                if (detections && detections.length > 0) {
+                    state.detectionsMap.set(element, { detections, redacted_text });
+                } else {
+                    state.detectionsMap.delete(element);
+                }
+            } else {
+                state.detectionsMap.delete(element);
+            }
         }
         updateIndicatorStatus(element);
 
@@ -58,12 +77,15 @@ const handleInput = debounce(async (event) => {
 function addEventListeners(element) {
     element.addEventListener('input', handleInput);
     
-    const indicator = state.indicatorsMap.get(element);
-    if (indicator) {
-        indicator.addEventListener('click', (event) => {
-            event.stopPropagation();
-            handleIndicatorClick(element);
-        });
+    const indicatorContainer = state.indicatorsMap.get(element);
+    if (indicatorContainer) {
+        const indicator = indicatorContainer.shadowRoot.querySelector('.pii-indicator');
+        if (indicator) {
+            indicator.addEventListener('click', (event) => {
+                event.stopPropagation();
+                handleIndicatorClick(element);
+            });
+        }
     }
 }
 
@@ -77,10 +99,10 @@ function handleIndicatorClick(element) {
         state.activeSuggestion = null;
     }
 
-    const detections = state.detectionsMap.get(element) || [];
+    const { detections, redacted_text } = state.detectionsMap.get(element) || { detections: [], redacted_text: '' };
     const indicator = state.indicatorsMap.get(element);
     
-    const { suggestionBox, cleanup } = createSuggestionBox(element, indicator, detections);
+    const { suggestionBox, cleanup } = createSuggestionBox(element, indicator, detections, redacted_text);
     state.activeSuggestion = { element, cleanup };
 
     // Handle enable/disable toggle from within the suggestion box
@@ -92,14 +114,11 @@ function handleIndicatorClick(element) {
 
     // Handle accept/reject actions
     suggestionBox.addEventListener('click', (event) => {
-        if (event.target.classList.contains('btn-accept')) {
-            const original = event.target.dataset.original;
-            const suggestion = event.target.dataset.suggestion;
-            
+        if (event.target.classList.contains('btn-accept-all')) {
             if (element.value) {
-                element.value = element.value.replace(original, suggestion);
+                element.value = redacted_text;
             } else {
-                element.textContent = element.textContent.replace(original, suggestion);
+                element.textContent = redacted_text;
             }
 
             // Re-analyze after replacement
