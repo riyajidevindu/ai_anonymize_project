@@ -94,8 +94,9 @@ function addEventListeners(element) {
  * @param {boolean} userAccepted - Whether the user accepted the suggestion.
  * @param {string} userInputs - The original text entered by the user.
  * @param {string} anonymizedInputs - The suggested (redacted) text.
+ * @param {Array} detections - The array of PII detections from the model.
  */
-async function logUserAction(userAccepted, userInputs, anonymizedInputs) {
+async function logUserAction(userAccepted, userInputs, anonymizedInputs, detections) {
     try {
         // In a real application, you would get the user_id and device_info
         // from a secure source, perhaps via the background script after login.
@@ -106,6 +107,7 @@ async function logUserAction(userAccepted, userInputs, anonymizedInputs) {
             source_app: window.location.hostname,
             device_info: navigator.userAgent,
             user_accepted: userAccepted,
+            detections: detections, // Add detections to the payload
         };
 
         const response = await fetch('http://localhost:8080/log-action', {
@@ -164,13 +166,13 @@ function handleIndicatorClick(element) {
             } else {
                 element.textContent = redacted_text;
             }
-            logUserAction(true, original_text, redacted_text);
+            logUserAction(true, original_text, redacted_text, detections);
             // Re-analyze after replacement
             handleInput({ target: element });
             cleanup();
         }
         if (event.target.classList.contains('btn-reject')) {
-            logUserAction(false, original_text, redacted_text);
+            logUserAction(false, original_text, redacted_text, detections);
             cleanup();
         }
     });

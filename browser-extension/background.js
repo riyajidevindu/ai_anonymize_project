@@ -23,7 +23,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 });
 
 async function analyzeText(text) {
-    const url = 'http://127.0.0.1:8080/analyze';
+    const url = 'http://localhost:8080/analyze';
     try {
         const response = await fetch(url, {
             method: 'POST',

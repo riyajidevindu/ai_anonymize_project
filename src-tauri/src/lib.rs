@@ -29,6 +29,13 @@ struct AnalyzeResponse {
 }
 
 #[derive(Deserialize)]
+struct PiiDetection {
+    original: String,
+    suggestion: String,
+    pii_type: String,
+}
+
+#[derive(Deserialize)]
 struct LogActionRequest {
     user_id: i32,
     user_inputs: String,
@@ -36,6 +43,7 @@ struct LogActionRequest {
     source_app: String,
     device_info: String,
     user_accepted: bool,
+    detections: Vec<PiiDetection>,
 }
 
 // Axum handlers are now local to this module
@@ -67,7 +75,7 @@ async fn log_action_handler(
 ) -> Result<(), StatusCode> {
     println!("[Backend] Received user action log: {:?}", payload.user_inputs);
 
-    let result = db_queries::save_user_prompt_logic(
+    let result = db_queries::save_user_prompt_and_pii_entities(
         &state,
         payload.user_id,
         payload.user_inputs,
@@ -75,6 +83,7 @@ async fn log_action_handler(
         payload.source_app,
         payload.device_info,
         payload.user_accepted,
+        payload.detections,
     )
     .await;
 
@@ -204,8 +213,7 @@ pub fn run() {
             self::db_queries::get_user_profile,
             self::db_queries::update_user_profile,
             self::db_queries::get_pii_data_report,
-            self::db_queries::create_report,
-            self::db_queries::save_user_prompt
+            self::db_queries::create_report
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
