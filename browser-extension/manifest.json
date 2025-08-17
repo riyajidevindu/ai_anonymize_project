@@ -26,7 +26,8 @@
       "js": [
         "modules/ui.js",
         "modules/events.js",
-        "modules/main.js"
+        "modules/main.js",
+        "content.js"
       ],
       "run_at": "document_end"
     }

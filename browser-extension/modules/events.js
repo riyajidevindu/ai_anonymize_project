@@ -1,138 +1,115 @@
 // browser-extension/modules/events.js
 
-let debounceTimer;
-let activeSuggestion = null;
-const indicatorMap = new WeakMap(); // Maps input fields to their indicators
-
 /**
- * Toggles the suggestion box's visibility.
- * @param {HTMLElement} inputField - The field to show/hide the box for.
- * @param {HTMLElement} indicator - The indicator icon.
+ * Debounce function to limit the rate at which a function gets called.
  */
-function toggleSuggestionBox(inputField, indicator) {
-    if (activeSuggestion && activeSuggestion.inputField === inputField) {
-        activeSuggestion.cleanup();
-        activeSuggestion = null;
-        return;
-    }
-    if (activeSuggestion) {
-        activeSuggestion.cleanup();
-    }
-    const detections = state.detectionsMap.get(inputField) || [];
-    const { suggestionBox, cleanup } = createSuggestionBox(inputField, indicator, detections);
-    activeSuggestion = { inputField, suggestionBox, cleanup };
-
-    // Handle enable/disable toggle
-    const enableToggle = suggestionBox.querySelector('.pii-enable-toggle');
-    chrome.storage.sync.get('enabled', (data) => {
-        enableToggle.checked = data.enabled !== false;
-    });
-    enableToggle.addEventListener('change', () => {
-        chrome.storage.sync.set({ enabled: enableToggle.checked });
-    });
-
-    // Handle accept/reject
-    suggestionBox.addEventListener('click', (e) => {
-        if (e.target.classList.contains('btn-accept')) {
-            const original = e.target.dataset.original;
-            const suggestion = e.target.dataset.suggestion;
-            const currentText = inputField.isContentEditable ? inputField.textContent : inputField.value;
-            const newText = currentText.replace(original, suggestion);
-            if (inputField.isContentEditable) {
-                inputField.textContent = newText;
-            } else {
-                inputField.value = newText;
-            }
-            // Manually trigger the input event to re-scan the text
-            inputField.dispatchEvent(new Event('input', { bubbles: true }));
-            cleanup();
-            activeSuggestion = null;
-        }
-        if (e.target.classList.contains('btn-reject')) {
-            indicator.classList.remove('pii-indicator-active');
-            indicator.classList.add('pii-indicator-acknowledged');
-            cleanup();
-            activeSuggestion = null;
-        }
-    });
+function debounce(func, delay) {
+    let timeout;
+    return function(...args) {
+        const context = this;
+        clearTimeout(timeout);
+        timeout = setTimeout(() => func.apply(context, args), delay);
+    };
 }
 
 /**
  * Handles the input event on a text field.
- * @param {Event} event - The input event.
  */
-function handleInput(event) {
+const handleInput = debounce(async (event) => {
     if (!state.isEnabled) return;
 
-    const inputField = event.target;
-    const indicator = indicatorMap.get(inputField);
-    if (!indicator) return;
+    const element = event.target;
+    const text = element.value || element.textContent;
 
-    const text = inputField.isContentEditable ? inputField.textContent : inputField.value;
-
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => {
-        if (text && text.trim().length > 0) {
-            chrome.runtime.sendMessage({ type: 'ANALYZE_TEXT', text: text }, (response) => {
-                if (chrome.runtime.lastError) {
-                    console.error("Error in response:", chrome.runtime.lastError);
-                    return;
-                }
-
-                const hasDetections = response && response.piiDetections && response.piiDetections.length > 0;
-
-                if (hasDetections) {
-                    indicator.classList.remove('pii-indicator-inactive');
-                    indicator.classList.add('pii-indicator-active');
-                    state.detectionsMap.set(inputField, response.piiDetections);
-                    if (!activeSuggestion || activeSuggestion.inputField !== inputField) {
-                        toggleSuggestionBox(inputField, indicator);
-                    }
-                } else {
-                    indicator.classList.remove('pii-indicator-active');
-                    indicator.classList.add('pii-indicator-inactive');
-                    state.detectionsMap.delete(inputField);
-                    if (activeSuggestion && activeSuggestion.inputField === inputField) {
-                        activeSuggestion.cleanup();
-                        activeSuggestion = null;
-                    }
-                }
-            });
-        } else {
-            indicator.classList.remove('pii-indicator-active');
-            indicator.classList.add('pii-indicator-inactive');
-            state.detectionsMap.delete(inputField);
-            if (activeSuggestion && activeSuggestion.inputField === inputField) {
-                activeSuggestion.cleanup();
-                activeSuggestion = null;
-            }
+    if (text.trim().length === 0) {
+        state.detectionsMap.delete(element);
+        updateIndicatorStatus(element);
+        if (state.activeSuggestion && state.activeSuggestion.element === element) {
+            state.activeSuggestion.cleanup();
+            state.activeSuggestion = null;
         }
-    }, 500);
+        return;
+    }
+
+    try {
+        let detections;
+        if (chrome.runtime?.id) {
+            detections = await chrome.runtime.sendMessage({
+                type: 'analyze-text',
+                text: text
+            });
+        }
+
+        if (detections && detections.length > 0) {
+            state.detectionsMap.set(element, detections);
+        } else {
+            state.detectionsMap.delete(element);
+        }
+        updateIndicatorStatus(element);
+
+    } catch (error) {
+        console.error('Error analyzing text:', error);
+    }
+}, 500);
+
+/**
+ * Adds event listeners to a text field.
+ */
+function addEventListeners(element) {
+    element.addEventListener('input', handleInput);
+    
+    const indicator = state.indicatorsMap.get(element);
+    if (indicator) {
+        indicator.addEventListener('click', (event) => {
+            event.stopPropagation();
+            handleIndicatorClick(element);
+        });
+    }
 }
 
 /**
- * Adds a PII indicator to a text field.
- * @param {HTMLElement} field - The text field to add the indicator to.
+ * Handles the click event on a PII indicator.
+ * @param {HTMLElement} element - The input field associated with the indicator.
  */
-function addIndicator(field) {
-    if (field.closest('.pii-indicator-wrapper')) return;
+function handleIndicatorClick(element) {
+    if (state.activeSuggestion) {
+        state.activeSuggestion.cleanup();
+        state.activeSuggestion = null;
+    }
 
-    const wrapper = document.createElement('div');
-    wrapper.className = 'pii-indicator-wrapper';
-    wrapper.style.position = 'relative';
+    const detections = state.detectionsMap.get(element) || [];
+    const indicator = state.indicatorsMap.get(element);
+    
+    const { suggestionBox, cleanup } = createSuggestionBox(element, indicator, detections);
+    state.activeSuggestion = { element, cleanup };
 
-    const parent = field.parentNode;
-    parent.insertBefore(wrapper, field);
-
-    wrapper.appendChild(field); // Move the field inside the wrapper
-    const indicator = createPiiIndicator(field);
-    wrapper.appendChild(indicator);
-    indicatorMap.set(field, indicator); // Associate field with indicator
-
-    indicator.addEventListener('click', (e) => {
-        e.stopPropagation();
-        toggleSuggestionBox(field, indicator);
+    // Handle enable/disable toggle from within the suggestion box
+    const toggle = suggestionBox.querySelector('.pii-enable-toggle');
+    toggle.checked = state.isEnabled;
+    toggle.addEventListener('change', () => {
+        chrome.storage.sync.set({ enabled: toggle.checked });
     });
 
-    field.addEventListener('input', handleInput);
+    // Handle accept/reject actions
+    suggestionBox.addEventListener('click', (event) => {
+        if (event.target.classList.contains('btn-accept')) {
+            const original = event.target.dataset.original;
+            const suggestion = event.target.dataset.suggestion;
+            
+            if (element.value) {
+                element.value = element.value.replace(original, suggestion);
+            } else {
+                element.textContent = element.textContent.replace(original, suggestion);
+            }
+
+            // Re-analyze after replacement
+            handleInput({ target: element });
+            cleanup();
+        }
+        if (event.target.classList.contains('btn-reject')) {
+            // For now, rejecting just closes the box.
+            // Future enhancement: "ignore" this specific detection.
+            cleanup();
+        }
+    });
 }
