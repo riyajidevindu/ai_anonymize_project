@@ -113,7 +113,7 @@ function positionIndicator(indicatorContainer, inputField) {
  * Updates the visual status of an indicator based on detections.
  * @param {HTMLElement} inputField - The input field associated with the indicator.
  */
-function updateIndicatorStatus(inputField) {
+function updateIndicatorStatus(inputField, isSafe = false) {
     const indicatorData = state.indicatorsMap.get(inputField);
     if (!indicatorData || !indicatorData.container) return;
 
@@ -128,6 +128,14 @@ function updateIndicatorStatus(inputField) {
     const response = state.detectionsMap.get(inputField);
     if (response && response.detections && response.detections.length > 0) {
         indicator.className = 'pii-indicator pii-indicator-active';
+    } else if (isSafe) {
+        indicator.className = 'pii-indicator pii-indicator-safe';
+        setTimeout(() => {
+            // Revert to inactive only if it's still safe
+            if (indicator.className === 'pii-indicator pii-indicator-safe') {
+                indicator.className = 'pii-indicator pii-indicator-inactive';
+            }
+        }, 2000);
     } else {
         indicator.className = 'pii-indicator pii-indicator-inactive';
     }
@@ -165,11 +173,18 @@ function getIndicatorStyles() {
         .pii-indicator-inactive {
             filter: grayscale(1) opacity(0.5);
             background-color: #ffffff;
+            transition: all 0.3s ease-in-out;
         }
         .pii-indicator-active {
             filter: none;
             background-color: #ffebee; /* Light red background */
             animation: pii-pulse 1.5s infinite;
+            transition: all 0.3s ease-in-out;
+        }
+        .pii-indicator-safe {
+            filter: none;
+            background-color: #e8f5e9; /* Light green background */
+            transition: all 0.3s ease-in-out;
         }
         .pii-indicator-acknowledged {
             filter: none;

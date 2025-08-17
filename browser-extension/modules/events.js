@@ -64,7 +64,7 @@ const handleInput = debounce(async (event) => {
                 state.detectionsMap.delete(element);
             }
         }
-        updateIndicatorStatus(element);
+        updateIndicatorStatus(element, true);
 
     } catch (error) {
         console.error('Error analyzing text:', error);

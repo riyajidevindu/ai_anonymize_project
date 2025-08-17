@@ -34,33 +34,37 @@ function createSuggestionBox(inputField, indicator, detections, redactedText) {
     let suggestionsHTML = '';
     if (detections.length > 0) {
         suggestionsHTML = `
-            <div class="suggestion-card">
-                <div class="suggestion-header">
-                    <strong>Suggested Redaction:</strong>
-                </div>
-                <div class="suggestion-body">
-                    <p>${redactedText}</p>
-                </div>
-                <div class="suggestion-actions">
-                    <button class="btn btn-accept-all">Accept All</button>
-                    <button class="btn btn-reject">Reject</button>
-                </div>
+            <div class="suggestion-header">
+                <strong>Suggested Redaction</strong>
+            </div>
+            <div class="suggestion-body">
+                <p>${redactedText}</p>
+            </div>
+            <div class="suggestion-actions">
+                <button class="btn btn-reject">Reject</button>
+                <button class="btn btn-accept-all">Accept All</button>
             </div>
         `;
     } else {
-        suggestionsHTML = '<p>No PII suggestions for this field.</p>';
+        suggestionsHTML = `
+            <div class="suggestion-header">
+                <strong>No Suggestions</strong>
+            </div>
+            <div class="suggestion-body">
+                <p>No PII suggestions for this field.</p>
+            </div>
+        `;
     }
 
     suggestionBox.innerHTML = `
+        ${suggestionsHTML}
         <div class="settings-section">
-            <span>Enable Monitor</span>
+            <span>Enable PII Monitoring</span>
             <label class="toggle-switch">
                 <input type="checkbox" class="pii-enable-toggle">
                 <span class="slider"></span>
             </label>
         </div>
-        <hr>
-        ${suggestionsHTML}
     `;
 
     const updatePosition = () => {
@@ -133,109 +137,102 @@ function injectStyles() {
     const style = document.createElement('style');
     style.id = styleId;
     style.innerHTML = `
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
         #pii-suggestion-box {
             position: fixed;
-            background-color: white;
-            border: 1px solid #dbdbdb;
-            border-radius: 8px;
-            padding: 16px;
+            background-color: #ffffff;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 0;
             z-index: 2147483647 !important;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-            width: 300px;
-            font-family: sans-serif;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+            width: 320px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
             font-size: 14px;
             color: #333;
+            animation: fadeIn 0.2s ease-out;
+            overflow: hidden;
         }
-        #pii-suggestion-box .suggestion-card { margin-top: 10px; }
-        #pii-suggestion-box p { margin: 0 0 10px 0; }
-        #pii-suggestion-box .suggestion-card {
-            border-top: 1px solid #eee;
-            padding-top: 10px;
-        }
+
         #pii-suggestion-box .suggestion-header {
-            font-size: 12px;
-            color: #666;
-            margin-bottom: 8px;
+            padding: 12px 16px;
+            background-color: #f7f7f7;
+            border-bottom: 1px solid #e0e0e0;
         }
+
+        #pii-suggestion-box .suggestion-header strong {
+            font-weight: 600;
+            color: #222;
+        }
+
         #pii-suggestion-box .suggestion-body {
-            font-size: 14px;
-            margin-bottom: 12px;
+            padding: 16px;
+            line-height: 1.5;
         }
+
+        #pii-suggestion-box .suggestion-body p {
+            margin: 0;
+            background-color: #f0f0f0;
+            padding: 8px 12px;
+            border-radius: 6px;
+            word-wrap: break-word;
+        }
+
         #pii-suggestion-box .suggestion-actions {
             display: flex;
             gap: 8px;
+            padding: 0 16px 16px;
         }
+
         #pii-suggestion-box .btn {
             flex: 1;
-            padding: 8px 12px;
-            border-radius: 6px;
+            padding: 10px 16px;
+            border-radius: 8px;
             font-weight: 600;
             cursor: pointer;
             transition: all 0.2s;
-            border: 1px solid transparent;
+            border: none;
+            font-size: 14px;
         }
-        #pii-suggestion-box .btn-accept {
+
+        #pii-suggestion-box .btn-accept-all {
             background-color: #4CAF50;
             color: white;
-            border-color: #4CAF50;
         }
-        #pii-suggestion-box .btn-accept:hover {
+
+        #pii-suggestion-box .btn-accept-all:hover {
             background-color: #45a049;
         }
+
         #pii-suggestion-box .btn-reject {
-            background-color: transparent;
-            color: #666;
-            border-color: #ccc;
+            background-color: #e0e0e0;
+            color: #333;
         }
+
         #pii-suggestion-box .btn-reject:hover {
-            background-color: #f0f0f0;
+            background-color: #d0d0d0;
         }
-        #pii-suggestion-box .settings-section { display: flex; justify-content: space-between; align-items: center; }
-        #pii-suggestion-box hr { border: none; border-top: 1px solid #eee; margin: 10px 0; }
-        .toggle-switch { position: relative; display: inline-block; width: 50px; height: 24px; }
+
+        #pii-suggestion-box .settings-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background-color: #f7f7f7;
+            border-top: 1px solid #e0e0e0;
+            font-size: 13px;
+        }
+
+        .toggle-switch { position: relative; display: inline-block; width: 40px; height: 20px; }
         .toggle-switch input { opacity: 0; width: 0; height: 0; }
-        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 24px; }
-        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 20px; }
+        .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
         input:checked + .slider { background-color: #4CAF50; }
-        input:checked + .slider:before { transform: translateX(26px); }
-
-        .pii-indicator {
-            position: absolute;
-            right: 8px;
-            bottom: 8px;
-            width: 32px;
-            height: 32px;
-            cursor: pointer;
-            z-index: 9998;
-            transition: all 0.2s ease-in-out;
-            border-radius: 50%;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-            background-color: #ffffff;
-            padding: 4px;
-            box-sizing: border-box;
-        }
-        .pii-indicator:hover {
-            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-        }
-
-        .pii-indicator-inactive {
-            filter: grayscale(1) opacity(0.5);
-            background-color: #ffffff;
-        }
-        .pii-indicator-active {
-            filter: none;
-            background-color: #ffebee; /* Light red background */
-            animation: pii-pulse 1.5s infinite;
-        }
-        .pii-indicator-acknowledged {
-            filter: none;
-            background-color: #ffebee; /* Light red background, no animation */
-        }
-        @keyframes pii-pulse {
-            0% { box-shadow: 0 0 0 0 rgba(255, 82, 82, 0.7); }
-            70% { box-shadow: 0 0 0 10px rgba(255, 82, 82, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(255, 82, 82, 0); }
-        }
+        input:checked + .slider:before { transform: translateX(20px); }
     `;
     document.head.appendChild(style);
 }
