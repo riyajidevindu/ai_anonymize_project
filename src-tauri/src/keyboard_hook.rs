@@ -29,7 +29,7 @@ extern "system" fn keyboard_proc(n_code: i32, w_param: WPARAM, l_param: LPARAM) 
     if n_code >= 0 {
         if w_param as u32 == WM_KEYDOWN {
             let kbd_struct = unsafe { *(l_param as *const KBDLLHOOKSTRUCT) };
-            let key_code = kbd_struct.vkCode;
+            let _key_code = kbd_struct.vkCode;
             //println!("Key pressed: {}", key_code);
         }
     }

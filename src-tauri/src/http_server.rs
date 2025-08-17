@@ -1,5 +1,4 @@
-use actix_cors::Cors;
-use actix_web::{web, App, HttpServer, Responder, HttpResponse};
+use actix_web::{web, App, HttpResponse, HttpServer, Responder};
 use serde::{Deserialize, Serialize};
 use crate::pii_service;
 
@@ -8,35 +7,28 @@ struct AnalyzeRequest {
     text: String,
 }
 
-#[derive(Serialize)]
-struct AnalyzeResponse {
-    #[serde(rename = "piiDetections")]
-    pii_detections: Vec<pii_service::PiiDetection>,
+async fn analyze_handler(req: web::Json<AnalyzeRequest>) -> impl Responder {
+    let detections = pii_service::analyze_text(&req.text);
+    HttpResponse::Ok().json(detections)
 }
 
-async fn pii_detection(req: web::Json<AnalyzeRequest>) -> impl Responder {
-    let detections = pii_service::analyze_text(&req.text);
-
-    // Log detections for debugging
-    println!("Detections: {:?}", detections);
-
-    HttpResponse::Ok().json(AnalyzeResponse {
-        pii_detections: detections,
-    })
+async fn pii_detection_handler(
+    detection: web::Json<pii_service::PiiDetection>,
+) -> impl Responder {
+    println!("Received PII detection from browser extension: {:?}", detection);
+    // Here you would typically forward this to the main Tauri app
+    // or handle it directly (e.g., save to DB).
+    HttpResponse::Ok().body("PII detection received")
 }
 
 pub async fn run_http_server() -> std::io::Result<()> {
-    HttpServer::new(move || {
-        let cors = Cors::default()
-            .allow_any_origin()
-            .allow_any_method()
-            .allow_any_header();
+    println!("Starting HTTP server at http://127.0.0.1:8080");
 
+    HttpServer::new(|| {
         App::new()
-            .wrap(cors)
-            .route("/pii-detection", web::post().to(pii_detection))
+            .route("/pii-detection", web::post().to(pii_detection_handler))
+            .route("/analyze", web::post().to(analyze_handler))
     })
-    .workers(1)
     .bind("127.0.0.1:8080")?
     .run()
     .await

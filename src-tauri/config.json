@@ -1,0 +1,11 @@
+{
+  "active_model": "distilbert-base-cased",
+  "models": {
+    "distilbert-base-cased": {
+      "path": "fine-tuned-model-token-classification"
+    },
+    "another-model": {
+      "path": "path/to/your/second/model"
+    }
+  }
+}

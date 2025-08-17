@@ -40,3 +40,4 @@ actix-web = "4"
 actix-cors = "0.7"
 actix-rt = "2"
 winapi = { version = "0.3", features = ["winuser"] }
+tokenizers = "0.19.1"

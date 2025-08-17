@@ -6,6 +6,7 @@ use tokio::sync::Mutex;
 use std::collections::HashMap;
 
 pub mod pii_service;
+pub mod http_server;
 mod models;
 mod state;
 mod auth;
