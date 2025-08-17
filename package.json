@@ -8,8 +8,11 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "tauri:dev": "tauri dev --bin pii_data_monitor_desktop_application",
-    "tauri:build": "tauri build --bin pii_data_monitor_desktop_application"
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build",
+    "pii-server": "cd src-tauri && cargo run --bin pii-server",
+    "dev:all": "concurrently \"npm run tauri:dev\" \"npm run pii-server\"",
+    "build:all": "npm run build && npm run tauri:build && cd src-tauri && cargo build --bin pii-server --release"
   },
   "dependencies": {
     "@base-ui-components/react": "^1.0.0-beta.1",
@@ -17,7 +20,7 @@
     "@emotion/styled": "^11.14.1",
     "@mui/icons-material": "^7.2.0",
     "@mui/material": "^7.2.0",
-    "@mui/toolpad-core": "^0.1.46",
+    "@mui/toolpad-core": "^0.1.23",
     "@nivo/core": "^0.99.0",
     "@nivo/treemap": "^0.99.0",
     "@tauri-apps/api": "^2.7.0",
@@ -36,6 +39,7 @@
     "@types/react": "^18.3.1",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^8.2.2",
     "typescript": "~5.6.2",
     "vite": "^6.0.3"
   }
