@@ -12,7 +12,7 @@ import AppComparisionPage from './AppComparisionPage.tsx';
 import PiiDataReportPage from './Reports/PiiDataReportPage';
 import AppWiseReportPage from './Reports/AppWiseReportPage';
 import LogsReportPage from './Reports/LogsReportPage';
-
+import PiiCheckerPage from './PIICheckerPage.tsx'
 // User interface for session management
 interface User {
   id: number;
@@ -76,7 +76,8 @@ const AppPageContent: React.FC<AppPageContentProps> = ({ user, onLogout }) => {
     '/reports/logs': LogsReportPage,
     '/application-comparison': AppComparisionPage,
     '/settings/app': AppSettingsWidget,
-    '/settings/account': AccountSettingsWidget
+    '/settings/account': AccountSettingsWidget,
+    '/PII-Checker': PiiCheckerPage,
   };
 
   // Get the component for current pathname, fallback to DashboardWidget

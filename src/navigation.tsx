@@ -19,6 +19,11 @@ export const NAVIGATION: Navigation = [
     icon: <Icons.ListAlt />,
   },
   {
+    segment: 'PII-Checker',
+    title: 'PII Checker',
+    icon: <Icons.ListAlt />,
+  },
+  {
     segment: 'avoidance-strategies',
     title: 'Avoidance Strategies',
     icon: <Icons.ShieldOutlined />,
