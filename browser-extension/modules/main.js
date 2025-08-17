@@ -70,15 +70,17 @@ function setupInputListeners(inputField) {
     const indicator = createPiiIndicator(inputField);
     shadowRoot.appendChild(indicator);
     
-    const parent = inputField.offsetParent || document.body;
-    parent.appendChild(indicatorContainer);
+    document.body.appendChild(indicatorContainer);
     
-    positionIndicator(indicatorContainer, inputField);
+    const position = () => positionIndicator(indicatorContainer, inputField);
+    position();
     
-    const observer = new MutationObserver(() => positionIndicator(indicatorContainer, inputField));
+    const observer = new MutationObserver(position);
     observer.observe(inputField, { attributes: true, attributeFilter: ['style', 'class'] });
+    window.addEventListener('resize', position);
+    window.addEventListener('scroll', position, true);
 
-    state.indicatorsMap.set(inputField, indicatorContainer);
+    state.indicatorsMap.set(inputField, { container: indicatorContainer, observer, position });
 
     addEventListeners(inputField);
     updateIndicatorStatus(inputField);
@@ -90,13 +92,21 @@ function setupInputListeners(inputField) {
  * @param {HTMLElement} inputField - The input field.
  */
 function positionIndicator(indicatorContainer, inputField) {
+    if (!inputField.isConnected) {
+        const { container, observer, position } = state.indicatorsMap.get(inputField) || {};
+        if (container) container.remove();
+        if (observer) observer.disconnect();
+        window.removeEventListener('resize', position);
+        window.removeEventListener('scroll', position, true);
+        state.indicatorsMap.delete(inputField);
+        return;
+    }
+
     const rect = inputField.getBoundingClientRect();
-    const parentRect = (inputField.offsetParent || document.body).getBoundingClientRect();
-    
-    indicatorContainer.style.position = 'absolute';
-    indicatorContainer.style.top = `${rect.top - parentRect.top + (rect.height / 2) - 16}px`;
-    indicatorContainer.style.left = `${rect.left - parentRect.left + rect.width - 32}px`;
-    indicatorContainer.style.zIndex = '9999';
+    indicatorContainer.style.position = 'fixed';
+    indicatorContainer.style.top = `${rect.top + (rect.height / 2) - 16}px`;
+    indicatorContainer.style.left = `${rect.right - 40}px`;
+    indicatorContainer.style.zIndex = '2147483646';
 }
 
 /**
@@ -104,10 +114,10 @@ function positionIndicator(indicatorContainer, inputField) {
  * @param {HTMLElement} inputField - The input field associated with the indicator.
  */
 function updateIndicatorStatus(inputField) {
-    const indicatorContainer = state.indicatorsMap.get(inputField);
-    if (!indicatorContainer) return;
+    const indicatorData = state.indicatorsMap.get(inputField);
+    if (!indicatorData || !indicatorData.container) return;
 
-    const indicator = indicatorContainer.shadowRoot.querySelector('.pii-indicator');
+    const indicator = indicatorData.container.shadowRoot.querySelector('.pii-indicator');
     if (!indicator) return;
 
     if (!state.isEnabled) {
@@ -173,7 +183,13 @@ function getIndicatorStyles() {
     `;
 }
 
-window.addEventListener('load', () => {
-    // Delay initialization to avoid interfering with frameworks like React
-    setTimeout(initialize, 500);
-});
+// Defer initialization until the browser is idle to avoid interfering with
+// frameworks like React during their hydration phase.
+if ('requestIdleCallback' in window) {
+    requestIdleCallback(initialize, { timeout: 2000 });
+} else {
+    // Fallback for older browsers, with an increased delay for safety.
+    window.addEventListener('load', () => {
+        setTimeout(initialize, 1000);
+    });
+}

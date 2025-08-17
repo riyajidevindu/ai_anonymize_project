@@ -7,7 +7,13 @@
  */
 function createPiiIndicator(inputField) {
     const indicator = document.createElement('img');
-    indicator.src = chrome.runtime.getURL('icons/logo.png');
+    try {
+        indicator.src = chrome.runtime.getURL('icons/logo.png');
+    } catch (error) {
+        console.warn('Failed to get extension URL:', error);
+        // Hide the indicator if the URL can't be resolved
+        indicator.style.display = 'none';
+    }
     indicator.className = 'pii-indicator pii-indicator-inactive';
     return indicator;
 }

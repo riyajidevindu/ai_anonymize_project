@@ -77,9 +77,9 @@ const handleInput = debounce(async (event) => {
 function addEventListeners(element) {
     element.addEventListener('input', handleInput);
     
-    const indicatorContainer = state.indicatorsMap.get(element);
-    if (indicatorContainer) {
-        const indicator = indicatorContainer.shadowRoot.querySelector('.pii-indicator');
+    const indicatorData = state.indicatorsMap.get(element);
+    if (indicatorData && indicatorData.container) {
+        const indicator = indicatorData.container.shadowRoot.querySelector('.pii-indicator');
         if (indicator) {
             indicator.addEventListener('click', (event) => {
                 event.stopPropagation();
@@ -100,9 +100,14 @@ function handleIndicatorClick(element) {
     }
 
     const { detections, redacted_text } = state.detectionsMap.get(element) || { detections: [], redacted_text: '' };
-    const indicator = state.indicatorsMap.get(element);
+    const indicatorData = state.indicatorsMap.get(element);
+
+    if (!indicatorData || !indicatorData.container) {
+        console.error('Could not find indicator for element:', element);
+        return;
+    }
     
-    const { suggestionBox, cleanup } = createSuggestionBox(element, indicator, detections, redacted_text);
+    const { suggestionBox, cleanup } = createSuggestionBox(element, indicatorData.container, detections, redacted_text);
     state.activeSuggestion = { element, cleanup };
 
     // Handle enable/disable toggle from within the suggestion box

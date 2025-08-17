@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "PII Data Monitor",
+  "name": "SafeTrigger",
   "version": "1.0.0",
   "description": "Monitor and prevent PII data exposure",
   "permissions": [
