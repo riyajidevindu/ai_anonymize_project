@@ -4,6 +4,7 @@ import LogCard from './DetectionLogs/LogCard';
 import LogsTableView from './DetectionLogs/LogsTableView';
 import LogFilters from './DetectionLogs/LogFilters';
 import { getAvoidanceLogs, UserPrompt as Log } from '../services/avoidanceStrategyService';
+import { listen } from '@tauri-apps/api/event';
 
 const DetectionLogsPage: React.FC = () => {
   const [logs, setLogs] = useState<Log[]>([]);
@@ -24,6 +25,15 @@ const DetectionLogsPage: React.FC = () => {
     };
 
     fetchLogs();
+
+    const unlisten = listen('database-updated', () => {
+      console.log('Database updated event received, refetching detection logs...');
+      fetchLogs();
+    });
+
+    return () => {
+      unlisten.then(f => f());
+    };
   }, []);
 
   const sources = useMemo(() => [...new Set(logs.map(log => log.source_app))], [logs]);
