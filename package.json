@@ -9,10 +9,7 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
-    "tauri:build": "tauri build",
-    "pii-server": "cd src-tauri && cargo run --bin pii-server",
-    "dev:all": "concurrently \"npm run tauri:dev\" \"npm run pii-server\"",
-    "build:all": "npm run build && npm run tauri:build && cd src-tauri && cargo build --bin pii-server --release"
+    "tauri:build": "tauri build"
   },
   "dependencies": {
     "@base-ui-components/react": "^1.0.0-beta.1",

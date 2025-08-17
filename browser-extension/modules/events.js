@@ -90,6 +90,44 @@ function addEventListeners(element) {
 }
 
 /**
+ * Logs the user's action (accept/reject) to the backend.
+ * @param {boolean} userAccepted - Whether the user accepted the suggestion.
+ * @param {string} userInputs - The original text entered by the user.
+ * @param {string} anonymizedInputs - The suggested (redacted) text.
+ */
+async function logUserAction(userAccepted, userInputs, anonymizedInputs) {
+    try {
+        // In a real application, you would get the user_id and device_info
+        // from a secure source, perhaps via the background script after login.
+        const payload = {
+            user_id: 1, // Placeholder
+            user_inputs: userInputs,
+            anonymized_inputs: anonymizedInputs,
+            source_app: window.location.hostname,
+            device_info: navigator.userAgent,
+            user_accepted: userAccepted,
+        };
+
+        const response = await fetch('http://localhost:8080/log-action', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(payload),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        console.log('User action logged successfully.');
+
+    } catch (error) {
+        console.error('Error logging user action:', error);
+    }
+}
+
+/**
  * Handles the click event on a PII indicator.
  * @param {HTMLElement} element - The input field associated with the indicator.
  */
@@ -100,6 +138,7 @@ function handleIndicatorClick(element) {
     }
 
     const { detections, redacted_text } = state.detectionsMap.get(element) || { detections: [], redacted_text: '' };
+    const original_text = element.value || element.textContent;
     const indicatorData = state.indicatorsMap.get(element);
 
     if (!indicatorData || !indicatorData.container) {
@@ -125,14 +164,13 @@ function handleIndicatorClick(element) {
             } else {
                 element.textContent = redacted_text;
             }
-
+            logUserAction(true, original_text, redacted_text);
             // Re-analyze after replacement
             handleInput({ target: element });
             cleanup();
         }
         if (event.target.classList.contains('btn-reject')) {
-            // For now, rejecting just closes the box.
-            // Future enhancement: "ignore" this specific detection.
+            logUserAction(false, original_text, redacted_text);
             cleanup();
         }
     });

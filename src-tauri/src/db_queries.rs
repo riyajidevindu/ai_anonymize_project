@@ -515,3 +515,55 @@ pub async fn create_report(
 
     Ok(report)
 }
+
+pub async fn save_user_prompt_logic(
+    state: &AppState,
+    user_id: i32,
+    user_inputs: String,
+    anonymized_inputs: String,
+    source_app: String,
+    device_info: String,
+    user_accepted: bool,
+) -> Result<(), String> {
+    let pool = state.db.lock().await;
+    let processed_by = "distilbert-llm"; // As per the requirement
+
+    match sqlx::query(
+        "INSERT INTO user_prompts (user_id, user_inputs, anonymized_inputs, processed_by, source_app, device_info, user_accepted) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    )
+    .bind(user_id)
+    .bind(user_inputs)
+    .bind(anonymized_inputs)
+    .bind(processed_by)
+    .bind(source_app)
+    .bind(device_info)
+    .bind(user_accepted)
+    .execute(&*pool)
+    .await
+    {
+        Ok(_) => Ok(()),
+        Err(e) => Err(format!("Failed to save user prompt: {}", e)),
+    }
+}
+
+#[tauri::command]
+pub async fn save_user_prompt(
+    state: State<'_, AppState>,
+    user_id: i32,
+    user_inputs: String,
+    anonymized_inputs: String,
+    source_app: String,
+    device_info: String,
+    user_accepted: bool,
+) -> Result<(), String> {
+    save_user_prompt_logic(
+        &state,
+        user_id,
+        user_inputs,
+        anonymized_inputs,
+        source_app,
+        device_info,
+        user_accepted,
+    )
+    .await
+}

@@ -4,9 +4,102 @@ use std::fs;
 use std::sync::Arc;
 use tokio::sync::Mutex;
 use std::collections::HashMap;
+use axum::{
+    extract::State,
+    http::StatusCode,
+    response::Json,
+    routing::post,
+    Router,
+};
+use serde::{Deserialize, Serialize};
+use tower_http::cors::{Any, CorsLayer};
+
+// --- Re-integrated http_server logic directly into lib.rs ---
+
+// Models are now local to this module for simplicity
+#[derive(Deserialize)]
+struct AnalyzeRequest {
+    text: String,
+}
+
+#[derive(Serialize)]
+struct AnalyzeResponse {
+    redacted_text: String,
+    detections: Vec<pii_service::PiiDetection>,
+}
+
+#[derive(Deserialize)]
+struct LogActionRequest {
+    user_id: i32,
+    user_inputs: String,
+    anonymized_inputs: String,
+    source_app: String,
+    device_info: String,
+    user_accepted: bool,
+}
+
+// Axum handlers are now local to this module
+async fn analyze_handler(
+    State(state): State<Arc<AppState>>,
+    Json(payload): Json<AnalyzeRequest>,
+) -> Json<AnalyzeResponse> {
+    println!("[Backend] Received text for analysis: {:?}", payload.text);
+    let detections = pii_service::analyze_text(&payload.text);
+    let mut redacted_text = payload.text.clone();
+
+    for detection in &detections {
+        redacted_text = redacted_text.replace(&detection.original, &detection.suggestion);
+    }
+
+    let response = AnalyzeResponse {
+        redacted_text,
+        detections,
+    };
+    
+    println!("[Backend] Sending response: {:?}", serde_json::to_string(&response).unwrap_or_default());
+
+    Json(response)
+}
+
+async fn log_action_handler(
+    State(state): State<Arc<AppState>>,
+    Json(payload): Json<LogActionRequest>,
+) -> Result<(), StatusCode> {
+    println!("[Backend] Received user action log: {:?}", payload.user_inputs);
+
+    let result = db_queries::save_user_prompt_logic(
+        &state,
+        payload.user_id,
+        payload.user_inputs,
+        payload.anonymized_inputs,
+        payload.source_app,
+        payload.device_info,
+        payload.user_accepted,
+    )
+    .await;
+
+    match result {
+        Ok(_) => {
+            println!("User action logged successfully");
+            Ok(())
+        },
+        Err(e) => {
+            eprintln!("Failed to log user action: {}", e);
+            Err(StatusCode::INTERNAL_SERVER_ERROR)
+        }
+    }
+}
+
+// Fallback handler for debugging
+async fn fallback_handler() -> (StatusCode, &'static str) {
+    println!("[Backend] Fallback handler triggered for unknown route");
+    (StatusCode::NOT_FOUND, "Route not found")
+}
+
+// --- End of re-integrated logic ---
 
 pub mod pii_service;
-pub mod http_server;
+// http_server module is no longer needed
 mod models;
 mod state;
 mod auth;
@@ -17,7 +110,6 @@ mod keyboard_hook;
 
 use state::AppState;
 
-// Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 #[tauri::command]
 fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
@@ -25,26 +117,16 @@ fn greet(name: &str) -> String {
 
 async fn setup_database(app_handle: tauri::AppHandle) -> Result<SqlitePool, Box<dyn std::error::Error + Send + Sync>> {
     let app_data_dir = app_handle.path().app_data_dir().expect("Failed to get app data dir");
-    println!("App data directory: {:?}", app_data_dir);
-
     if !app_data_dir.exists() {
-        println!("App data directory does not exist, creating it...");
         fs::create_dir_all(&app_data_dir).expect("Failed to create app data directory");
     }
-
     let db_path = app_data_dir.join("pii_monitoring_db.db");
-    println!("Database path: {:?}", db_path);
-
     let pool = SqlitePoolOptions::new()
         .max_connections(5)
         .connect(&format!("sqlite:{}?mode=rwc", db_path.to_str().unwrap()))
         .await?;
-
-    // Run migrations
     sqlx::migrate!("../migrations").run(&pool).await?;
-
-    println!("Database setup successful. Database file located at: {}", db_path.to_str().unwrap());
-
+    println!("Database setup successful.");
     Ok(pool)
 }
 
@@ -52,28 +134,43 @@ async fn setup_database(app_handle: tauri::AppHandle) -> Result<SqlitePool, Box<
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
-            // Initialize the PII detection model
             pii_service::initialize_model();
-
-            // Block on the database setup so that the state is initialized before the app runs
             let handle = app.handle().clone();
             let pool = tauri::async_runtime::block_on(setup_database(handle))
-                .expect("Failed to setup database. The application cannot start.");
+                .expect("Failed to setup database.");
 
-            // Manage the fully initialized state
-            app.manage(AppState {
+            let app_state = AppState {
                 db: Arc::new(Mutex::new(pool)),
                 sessions: Arc::new(Mutex::new(HashMap::new()))
-            });
+            };
+            
+            app.manage(app_state.clone());
 
-            // Setup system tray
             if let Err(e) = tray::setup_tray(app) {
                 eprintln!("Failed to setup tray: {}", e);
-            }
+            };
 
-            // The HTTP server is now a separate binary and should be started manually.
+            // --- Start Axum server directly in the setup thread ---
+            tauri::async_runtime::spawn(async move {
+                let shared_state = Arc::new(app_state);
+                let cors = CorsLayer::new()
+                    .allow_origin(Any)
+                    .allow_methods(Any)
+                    .allow_headers(Any);
 
-            // Set the keyboard hook
+                let router = Router::new()
+                    .route("/analyze", post(analyze_handler))
+                    .route("/log-action", post(log_action_handler))
+                    .fallback(fallback_handler)
+                    .with_state(shared_state)
+                    .layer(cors);
+
+                let listener = tokio::net::TcpListener::bind("localhost:8080").await.unwrap();
+                println!("[Backend] Axum server listening on http://localhost:8080");
+                axum::serve(listener, router).await.unwrap();
+            });
+            // --- End of Axum server setup ---
+
             keyboard_hook::set_keyboard_hook();
             
             Ok(())
@@ -107,7 +204,8 @@ pub fn run() {
             self::db_queries::get_user_profile,
             self::db_queries::update_user_profile,
             self::db_queries::get_pii_data_report,
-            self::db_queries::create_report
+            self::db_queries::create_report,
+            self::db_queries::save_user_prompt
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
