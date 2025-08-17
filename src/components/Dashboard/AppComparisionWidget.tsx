@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Typography, Box, Paper, useMediaQuery, useTheme } from '@mui/material';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
 import { getAppComparisonData, AppComparisonData } from '../../services/dashboardService';
+import { listen } from '@tauri-apps/api/event';
 
 const CustomTooltip = ({ active, payload }: any) => {
   if (active && payload && payload.length) {
@@ -46,6 +47,15 @@ const AppComparisionWidget: React.FC = () => {
     };
 
     fetchData();
+
+    const unlisten = listen('database-updated', () => {
+      console.log('Database updated event received, refetching app comparison data...');
+      fetchData();
+    });
+
+    return () => {
+      unlisten.then(f => f());
+    };
   }, []);
 
   return (

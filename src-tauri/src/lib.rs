@@ -1,5 +1,5 @@
 use sqlx::sqlite::{SqlitePool, SqlitePoolOptions};
-use tauri::Manager;
+use tauri::{Manager, Emitter};
 use std::fs;
 use std::sync::Arc;
 use tokio::sync::Mutex;
@@ -90,6 +90,9 @@ async fn log_action_handler(
     match result {
         Ok(_) => {
             println!("User action logged successfully");
+            if let Err(e) = state.app_handle.emit("database-updated", ()) {
+                eprintln!("Failed to emit database-updated event: {}", e);
+            }
             Ok(())
         },
         Err(e) => {
@@ -150,7 +153,8 @@ pub fn run() {
 
             let app_state = AppState {
                 db: Arc::new(Mutex::new(pool)),
-                sessions: Arc::new(Mutex::new(HashMap::new()))
+                sessions: Arc::new(Mutex::new(HashMap::new())),
+                app_handle: app.handle().clone(),
             };
             
             app.manage(app_state.clone());

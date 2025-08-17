@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Typography, Box, Paper } from '@mui/material';
 import { getDashboardStats, DashboardStats } from '../../services/dashboardService';
+import { listen } from '@tauri-apps/api/event';
 
 interface StatCardProps {
   title: string;
@@ -57,6 +58,15 @@ const StatsWidget: React.FC = () => {
     };
 
     fetchStats();
+
+    const unlisten = listen('database-updated', () => {
+      console.log('Database updated event received, refetching stats...');
+      fetchStats();
+    });
+
+    return () => {
+      unlisten.then(f => f());
+    };
   }, []);
 
   return (

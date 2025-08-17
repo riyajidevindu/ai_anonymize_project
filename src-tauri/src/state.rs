@@ -5,11 +5,14 @@ use tokio::sync::Mutex;
 
 use crate::models::User;
 
+use tauri::AppHandle;
+
 // The database pool is now guaranteed to be initialized before any commands are called.
 #[derive(Clone)]
 pub struct AppState {
     pub db: Arc<Mutex<SqlitePool>>,
     pub sessions: Arc<Mutex<HashMap<String, User>>>, // Store user sessions
+    pub app_handle: AppHandle,
 }
 
 //Add session tocken generation

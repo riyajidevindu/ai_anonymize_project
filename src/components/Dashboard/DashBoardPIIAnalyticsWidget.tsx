@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Typography, Box, useTheme, Paper } from '@mui/material';
 import { ResponsiveTreeMap, ComputedNode } from '@nivo/treemap';
 import { getPiiAnalyticsData, PiiAnalyticsData } from '../../services/dashboardService';
+import { listen } from '@tauri-apps/api/event';
 
 interface TreemapData {
   name: string;
@@ -30,6 +31,15 @@ const DashBoardPIIAnalyticsWidget: React.FC = () => {
     };
 
     fetchData();
+
+    const unlisten = listen('database-updated', () => {
+      console.log('Database updated event received, refetching PII analytics...');
+      fetchData();
+    });
+
+    return () => {
+      unlisten.then(f => f());
+    };
   }, []);
 
   const total = data.children.reduce((acc, child) => acc + child.value, 0);
