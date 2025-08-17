@@ -46,3 +46,6 @@ dist-ssr
 # Local database files
 *.db
 *.db-journal
+
+
+src-tauri/src/models/
