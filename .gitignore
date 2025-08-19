@@ -49,3 +49,13 @@ dist-ssr
 
 
 src-tauri/src/models/
+
+# Ignore large model artifacts
+src-tauri/src/models/
+src/models/
+models/
+*.onnx
+*.pt
+*.pth
+*.bin
+*.h5
