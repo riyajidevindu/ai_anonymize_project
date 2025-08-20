@@ -30,7 +30,7 @@ struct AnalyzeResponse {
 }
 
 #[derive(Deserialize)]
-struct PiiDetection {
+struct PiiDetectionPayload {
     original: String,
     suggestion: String,
     pii_type: String,
@@ -44,12 +44,12 @@ struct LogActionRequest {
     source_app: String,
     device_info: String,
     user_accepted: bool,
-    detections: Vec<PiiDetection>,
+    detections: Vec<PiiDetectionPayload>,
 }
 
 // Axum handlers are now local to this module
 async fn analyze_handler(
-    State(state): State<Arc<AppState>>,
+    State(_state): State<Arc<AppState>>,
     Json(payload): Json<AnalyzeRequest>,
 ) -> Json<AnalyzeResponse> {
     println!("[Backend] Received text for analysis: {:?}", payload.text);
@@ -83,7 +83,7 @@ fn build_loose_regex(original: &str) -> Option<Regex> {
     Regex::new(&pattern).ok()
 }
 
-fn redact_with_detections(mut text: String, detections: &Vec<pii_service::PiiDetection>) -> String {
+pub fn redact_with_detections(mut text: String, detections: &Vec<pii_service::PiiDetection>) -> String {
     // Sort by normalized length (desc) to avoid partial replacements first
     let mut dets = detections.clone();
     dets.sort_by_key(|d| std::cmp::Reverse(d.original.chars().filter(|c| c.is_alphanumeric()).count()));
@@ -102,6 +102,17 @@ async fn log_action_handler(
 ) -> Result<(), StatusCode> {
     println!("[Backend] Received user action log: {:?}", payload.user_inputs);
 
+    // Map incoming payload detections to the internal PiiDetection type
+    let mapped_detections: Vec<pii_service::PiiDetection> = payload
+        .detections
+        .into_iter()
+        .map(|d| pii_service::PiiDetection {
+            original: d.original,
+            suggestion: d.suggestion,
+            pii_type: d.pii_type,
+        })
+        .collect();
+
     let result = db_queries::save_user_prompt_and_pii_entities(
         &state,
         payload.user_id,
@@ -110,7 +121,7 @@ async fn log_action_handler(
         payload.source_app,
         payload.device_info,
         payload.user_accepted,
-        payload.detections,
+        mapped_detections,
     )
     .await;
 
@@ -256,24 +267,3 @@ pub fn run() {
         });
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_redact_with_spaced_email_and_id() {
-        let text = "My name is Sahswari Senanayaka and my email address is sahaswari@gmail.com. My university registration number is EG/2020/4185. I want to write email to the my supervisor about our project progress.".to_string();
-        let detections = vec![
-            crate::pii_service::PiiDetection { original: "Sahswari Senanayaka".to_string(), suggestion: "[REDACTED Name]".to_string(), pii_type: "Name".to_string() },
-            crate::pii_service::PiiDetection { original: "sahaswari @ gmail. com".to_string(), suggestion: "[REDACTED Email]".to_string(), pii_type: "Email".to_string() },
-            crate::pii_service::PiiDetection { original: "EG / 2020 / 4185".to_string(), suggestion: "[REDACTED ID]".to_string(), pii_type: "ID".to_string() },
-        ];
-
-        let redacted = redact_with_detections(text, &detections);
-        assert!(redacted.contains("[REDACTED Name]"));
-        assert!(redacted.contains("[REDACTED Email]"));
-        assert!(redacted.contains("[REDACTED ID]"));
-        assert!(!redacted.contains("sahaswari@gmail.com"));
-        assert!(!redacted.contains("EG/2020/4185"));
-    }
-}

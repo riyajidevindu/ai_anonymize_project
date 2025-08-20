@@ -1,8 +1,7 @@
 use tauri::State;
-use crate::{models, state::AppState, PiiDetection};
+use crate::{models, state::AppState};
+use crate::pii_service::PiiDetection;
 use crate::auth::hash_password;
-use sqlx::Transaction;
-use sqlx::Sqlite;
 
 #[tauri::command]
 pub async fn test_db_connection(state: State<'_, AppState>) -> Result<String, String> {
