@@ -46,10 +46,7 @@ const handleInput = debounce(async (event) => {
                 // Handle both old (array) and new (object) response formats
                 if (Array.isArray(response)) {
                     detections = response;
-                    redacted_text = text;
-                    for (const detection of detections) {
-                        redacted_text = redacted_text.replace(detection.original, detection.suggestion);
-                    }
+                    redacted_text = redactWithDetections(text, detections);
                 } else {
                     detections = response.detections;
                     redacted_text = response.redacted_text;
@@ -70,6 +67,31 @@ const handleInput = debounce(async (event) => {
         console.error('Error analyzing text:', error);
     }
 }, 500);
+
+// Build a tolerant regex pattern for a detection.original allowing flexible separators.
+function buildLooseRegex(original) {
+    const tokens = original
+        .trim()
+        .split(/[^A-Za-z0-9]+/)
+        .filter(Boolean)
+        .map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    if (tokens.length === 0) return null;
+    const pattern = tokens.join('[^A-Za-z0-9]*');
+    return new RegExp(pattern, 'gi');
+}
+
+function redactWithDetections(text, detections) {
+    // Sort to replace longer normalized originals first
+    const dets = [...detections].sort((a, b) => (
+        (b.original || '').replace(/[^A-Za-z0-9]/g, '').length - (a.original || '').replace(/[^A-Za-z0-9]/g, '').length
+    ));
+    let out = text;
+    for (const d of dets) {
+        const re = buildLooseRegex(d.original || '');
+        if (re) out = out.replace(re, d.suggestion || '');
+    }
+    return out;
+}
 
 /**
  * Adds event listeners to a text field.

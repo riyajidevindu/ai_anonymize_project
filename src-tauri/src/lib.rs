@@ -12,6 +12,7 @@ use axum::{
     Router,
 };
 use serde::{Deserialize, Serialize};
+use regex::Regex;
 use tower_http::cors::{Any, CorsLayer};
 
 // --- Re-integrated http_server logic directly into lib.rs ---
@@ -53,11 +54,7 @@ async fn analyze_handler(
 ) -> Json<AnalyzeResponse> {
     println!("[Backend] Received text for analysis: {:?}", payload.text);
     let detections = pii_service::analyze_text(&payload.text);
-    let mut redacted_text = payload.text.clone();
-
-    for detection in &detections {
-        redacted_text = redacted_text.replace(&detection.original, &detection.suggestion);
-    }
+    let redacted_text = redact_with_detections(payload.text.clone(), &detections);
 
     let response = AnalyzeResponse {
         redacted_text,
@@ -67,6 +64,36 @@ async fn analyze_handler(
     println!("[Backend] Sending response: {:?}", serde_json::to_string(&response).unwrap_or_default());
 
     Json(response)
+}
+
+// Build a tolerant regex that matches the detection.original even if extra
+// non-alphanumeric separators (spaces, punctuation) are present in the text.
+fn build_loose_regex(original: &str) -> Option<Regex> {
+    let tokens: Vec<String> = original
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|t| !t.is_empty())
+        .map(regex::escape)
+        .collect();
+
+    if tokens.is_empty() {
+        return None;
+    }
+    // (?i) for case-insensitive, [^\p{L}\p{N}]* to allow any non-letter/number chars between tokens
+    let pattern = format!(r"(?i){}", tokens.join(r"[^\p{L}\p{N}]*"));
+    Regex::new(&pattern).ok()
+}
+
+fn redact_with_detections(mut text: String, detections: &Vec<pii_service::PiiDetection>) -> String {
+    // Sort by normalized length (desc) to avoid partial replacements first
+    let mut dets = detections.clone();
+    dets.sort_by_key(|d| std::cmp::Reverse(d.original.chars().filter(|c| c.is_alphanumeric()).count()));
+
+    for d in dets.iter() {
+        if let Some(re) = build_loose_regex(&d.original) {
+            text = re.replace_all(&text, d.suggestion.as_str()).into_owned();
+        }
+    }
+    text
 }
 
 async fn log_action_handler(
@@ -227,4 +254,26 @@ pub fn run() {
             }
             _ => {}
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_redact_with_spaced_email_and_id() {
+        let text = "My name is Sahswari Senanayaka and my email address is sahaswari@gmail.com. My university registration number is EG/2020/4185. I want to write email to the my supervisor about our project progress.".to_string();
+        let detections = vec![
+            crate::pii_service::PiiDetection { original: "Sahswari Senanayaka".to_string(), suggestion: "[REDACTED Name]".to_string(), pii_type: "Name".to_string() },
+            crate::pii_service::PiiDetection { original: "sahaswari @ gmail. com".to_string(), suggestion: "[REDACTED Email]".to_string(), pii_type: "Email".to_string() },
+            crate::pii_service::PiiDetection { original: "EG / 2020 / 4185".to_string(), suggestion: "[REDACTED ID]".to_string(), pii_type: "ID".to_string() },
+        ];
+
+        let redacted = redact_with_detections(text, &detections);
+        assert!(redacted.contains("[REDACTED Name]"));
+        assert!(redacted.contains("[REDACTED Email]"));
+        assert!(redacted.contains("[REDACTED ID]"));
+        assert!(!redacted.contains("sahaswari@gmail.com"));
+        assert!(!redacted.contains("EG/2020/4185"));
+    }
 }
